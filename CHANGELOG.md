@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - README pictures of the numbered boards, captured from the 1.35.1 ship unit on a terminal. Translated front boards keep **5** sudoers, **6** self-management, and **7** language.
 
+## [1.37.0] - 2026-11-27
+
+### Added
+
+- **Connection host list.** On a terminal, `ssh`, `download`, `upload`, and `upplace` with no host show one numbered list: `~/.ssh/config` Host names in file order, then HostName domains, then `/etc/hosts` (on Termux, `$PREFIX/etc/hosts`), then hosts already used (`~/.local/sshd-cli/remote-hosts`, mode 0600). The list is not sorted. An IPv4 address is stored and is not a row. Row 0 asks for a host. A typed host is accepted. `--json`, `--quiet`, and a non-terminal run do not wait. Argv `N` stays the dns index. `dns` still says `0. Exit` and does not edit `/etc/hosts`.
+- **`util_uname`.** Every local `uname` read goes through that wrapper. Test-purpose switches `--uname-s`, `--uname-a`, and `--rc-root` are parsed before storage. `rc-test` still uses `--root`.
+- Tests are one subject per script: `ssh`, `download`, `upload`, `hosts`, and `uname`.
+
+### Changed
+
+- Law: `requirement-domain-sshd` **1.30.0** · `requirement-domain-upplace` **1.2.1** · `requirement-shell-cli-storage` **1.3.5** · `requirement-shell-cli-interface` **1.14.20** · `requirement-shell-cli-language` **1.7.6** · `requirement-shell-script-coding` **1.1.6** · `requirement-shell-interactive-vs-noninteractive` **1.2.8**. Tests **TP-HOST-01** .. **TP-HOST-09** and **TP-UNAME-01** .. **TP-UNAME-04**.
+- README boards recaptured from the 1.37.0 ship unit. The status line is **1.37.0**. `screenshots/sudoers.png` has no version token and stays. `screenshots/hosts.png` is the connection host list.
+
 ## [1.36.2] - 2026-11-16
 
 ### Changed

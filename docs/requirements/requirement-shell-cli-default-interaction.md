@@ -243,7 +243,7 @@ This tree is the numbered main menu. An **interactive zero-cli-verb** draws it: 
 | Menu-hidden message | Client, server, and front **5** sentences above are have. |
 | Choice read | Current-shell `read -r` in each menu loop. `prompt_yes_no` is called in the current shell. `prompt_ask` still prints its answer on stdout and is not used for these boards. |
 | Functions | §2.11 quotes `sshd_os_name`, `sshd_menu_show_daemon_rows`, `sshd_host_normal_user_only_label`, `app_cmd_menu_client`, `app_cmd_menu_server`, `app_cmd_menu_self`, and `app_cmd_menu` from `./sshd-cli`. `app_lang_load`, `app_lang_save`, `app_menu_text`, and `app_cmd_menu_language` are quoted in `requirement-shell-cli-language` |
-| Proof | `tests/test_cli.sh` **TP-CLI-14** · **TP-CLI-21** · **TP-CLI-22** · **TP-CLI-23** · **TP-CLI-24** · **TP-SSHD-03..05** · **TP-SSHD-16**; `tests/test_dns.sh` **TP-DNS-13** · **TP-DNS-20** · **TP-DNS-21** · **TP-DNS-47**; `tests/test_config_backup.sh` **TP-CFG-04** · **TP-CFG-05** · **TP-CFG-09** · **TP-CFG-17**; `tests/test_ssh_download.sh` **TP-UL-18** |
+| Proof | `tests/test_cli.sh` **TP-CLI-14** · **TP-CLI-21** · **TP-CLI-22** · **TP-CLI-23** · **TP-CLI-24** · **TP-SSHD-03..05** · **TP-SSHD-16**; `tests/test_dns.sh` **TP-DNS-13** · **TP-DNS-20** · **TP-DNS-21** · **TP-DNS-47**; `tests/test_config_backup.sh` **TP-CFG-04** · **TP-CFG-05** · **TP-CFG-09** · **TP-CFG-17**; `tests/test_upload.sh` **TP-UL-18** |
 | Map | `reviews/test-plan.md` |
 
 ### 2.11 Ship-unit functions
@@ -730,7 +730,7 @@ This requirement is satisfied when all of the following hold:
 | **TP-SSHD-04** · **TP-CFG-04** · **TP-CFG-05** · **TP-CFG-09** front **5** menu-hidden message before the front numbers | `tests/test_cli.sh` · `tests/test_config_backup.sh` | have |
 | **TP-DNS-13** · **TP-DNS-20** · **TP-DNS-21** · **TP-DNS-47** dns board | `tests/test_dns.sh` | have |
 | **TP-CFG-17** sudoers **51–55** | `tests/test_config_backup.sh` | have |
-| **TP-UL-18** upload row on the client board | `tests/test_ssh_download.sh` | have |
+| **TP-UL-18** upload row on the client board | `tests/test_upload.sh` | have |
 | **TP-UP-01** .. **TP-UP-14** upplace row **19**, pre-check stop, backup, `/tmp`, `cp -rP` | `tests/test_upplace.sh` · `tests/test_cli.sh` | have |
 
 **Map:** `reviews/test-plan.md`
@@ -748,7 +748,7 @@ This requirement is satisfied when all of the following hold:
 | `docs/requirements/requirement-shell-script-coding.md` | Coding home for do not capture `read` outside this tree |
 | `docs/requirements/requirement-shell-self-management.md` | install / self-update handlers |
 | `./sshd-cli` | Implementation |
-| `tests/test_cli.sh`, `tests/test_dns.sh`, `tests/test_config_backup.sh`, `tests/test_ssh_download.sh` | Regression coverage |
+| `tests/test_cli.sh`, `tests/test_dns.sh`, `tests/test_config_backup.sh`, `tests/test_upload.sh` | Regression coverage |
 
 ## 7. Revision history
 

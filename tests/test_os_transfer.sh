@@ -6,7 +6,7 @@
 # TP families: TP-OS-GB-01 .. TP-OS-GB-04, TP-OS-CMD-01
 # Host names are minted per run (synthetic-test-fixture).
 # Fake ssh and scp. No live Host and no network session.
-# TP-UL-* stays the non-MSYS pipe in test_ssh_download.sh.
+# TP-UL-* stays the non-MSYS pipe in test_upload.sh.
 # =============================================================================
 
 # shellcheck source=helpers.sh

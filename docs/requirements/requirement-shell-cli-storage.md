@@ -1,5 +1,5 @@
 **file**: docs/requirements/requirement-shell-cli-storage.md  
-**Status**: Active (Version 1.3.4)  
+**Status**: Active (Version 1.3.5)  
 **Area**: shell  
 **Key**: `requirement-shell-cli-storage`  
 **Philosophy**: CIAO **v2.10.2** / CIAO-Lite (Caution • Intentional • Anti-fragile • Over-engineered / Over-protect)
@@ -15,7 +15,7 @@ This requirement is the **project Single Source of Truth** for **shell CLI stora
 
 It owns path **shapes**, the cache resolver, the persistence resolver, the `app_main` wire, and about diagnostics for both classes.
 
-Scratch files (mktemp, self-install staging, config edit temps) live in the cache folder. Durable leaves (`preferred-remote`, `download-folders`, `upload-folders`, `language`) live in persistence storage. The `language` leaf’s codes and menu copy are `requirement-shell-cli-language`.
+Scratch files (mktemp, self-install staging, config edit temps) live in the cache folder. Durable leaves (`preferred-remote`, `download-folders`, `upload-folders`, `remote-hosts`, `language`) live in persistence storage. The `language` leaf’s codes and menu copy are `requirement-shell-cli-language`. The `remote-hosts` leaf is the connection-list history (`requirement-domain-sshd` §10.1).
 
 The preferred cache is **not** a ram-drive **project** tree (`/dev/shm/${APP_NAME}` or `/dev/shm/${APP_NAME}-${login}`). It lives under `/dev/shm/cache/` (Linux, including Termux) or `/tmp/cache/` (Git Bash and Mac). The leaf is **per login and per process** so two logins never share one cache directory.
 
@@ -123,7 +123,7 @@ Walk this host’s chain in order. First directory that can be created **and** i
 4. **MUST NOT** use `/var/sshd-cli` as this login’s persistence.  
 5. **MUST NOT** store scratch/temps in persistence when a cache root is available.  
 6. Persistence **MUST** be under the invoking login’s `$HOME`. **MUST** include `${APP_NAME}`.  
-7. Durable leaves **`preferred-remote`**, **`download-folders`**, **`upload-folders`**, and **`language`** live here. **MUST NOT** put those leaves in the cache folder. The `language` file is one line, one of `en`, `zh-Hans`, `zh-Hant`, `es`, `ar`, `fr`, `pt`, `ru`, `de`, `ja`, `ko`, `nl`, or `el`, mode 0600 (`requirement-shell-cli-language`).
+7. Durable leaves **`preferred-remote`**, **`download-folders`**, **`upload-folders`**, **`remote-hosts`**, and **`language`** live here. **MUST NOT** put those leaves in the cache folder. The `language` file is one line, one of `en`, `zh-Hans`, `zh-Hant`, `es`, `ar`, `fr`, `pt`, `ru`, `de`, `ja`, `ko`, `nl`, or `el`, mode 0600 (`requirement-shell-cli-language`). **`remote-hosts`** is one host per line, mode 0600. The connection list reads it. It is not `remote-users`. Loopback is not stored (`requirement-domain-sshd` §10.1).
 
 ### 2.6 Wire and diagnostics
 
@@ -270,6 +270,6 @@ Storage resolve work for sshd-cli is **not done** if any of the following fail:
 
 ---
 
-**Last Updated**: 2026-10-02 (1.3.4 language leaf accepts the thirteen codes. 1.3.3 language leaf also accepts `ja` and `ko`. 1.3.2 language leaf accepts the six codes. 1.3.1 persistence leaf `language`)  
+**Last Updated**: 2026-11-27 (1.3.5 persistence leaf `remote-hosts`, mode 0600, one host per line. 1.3.4 language leaf accepts the thirteen codes. 1.3.3 language leaf also accepts `ja` and `ko`. 1.3.2 language leaf accepts the six codes. 1.3.1 persistence leaf `language`)  
 **Owner**: sshd-cli project maintainers  
 **Alignment**: Registry `docs/requirements/index.md`; CIAO Principles 1, 2, 3, 4, 5, 11, 19, 20 (v2.10.2) (https://github.com/cloudgen/ciao); CIAO-Lite (https://github.com/cloudgen/ciao-lite).

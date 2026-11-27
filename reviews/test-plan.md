@@ -3,9 +3,9 @@
 Maps **TP-*** coverage to `tests/`.  
 **Suite entry:** `./tests/run.sh`  
 **Ship unit:** `src/sshd-cli`  
-**Product VERSION:** 1.36.2  
-**Last plan update:** 2026-11-16  
-**Last suite run:** PASS=1269 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-11-16, product 1.36.1). **TP-OS-GB-01** .. **TP-OS-GB-04**, **TP-OS-CMD-01**, **TP-OS-CMD-02**, and **TP-UP-01** .. **TP-UP-19** passed. Prior run: PASS=1224 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-11-16, product 1.36.0). **TP-UP-01** .. **TP-UP-14** passed. Prior run: PASS=1142 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-16, product 1.35.1). **TP-OS-GB-01** .. **TP-OS-GB-04** and **TP-OS-CMD-01** passed. Prior run: PASS=1107 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-14, product 1.35.0). **TP-SSHD-17** passed: a missing sshd names `dnf` on Fedora and RHEL and `apt` on Debian and Ubuntu, and says this program does not run that command. Git Bash, Windows cmd, and macOS each have their own next step. Prior run: PASS=1100 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-14, product 1.34.0). **TP-CLI-14**, **TP-CLI-21**, **TP-CLI-24**, **TP-SSHD-04**, and **TP-CFG-04** / **05** / **09** / **17** passed: front **5** sudoers (**51–55**), **6** self-management (TTY **62** runs about), **7** language block **70–89** (assigned **71–83**); front **8** warns; Termux / Git Bash / Windows cmd omit row **5**. Prior run: PASS=1099 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-10, product 1.33.0). **TP-SSHD-04**, **TP-CFG-04**, **TP-CFG-05**, and **TP-CFG-09** passed: Termux / Git Bash / Windows cmd print `sudoers not available for termux` / `gitbash` / `windows-cmd` before the front numbers and omit row **7**. Prior run: PASS=1091 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-02, product 1.32.0). **TP-CLI-14** and **TP-CLI-24** passed: front **5** language, block **50–69** (assigned **51–63**); **50**, **64**, and **69** do not write the file; front **6** warns and does not open the language board. Earlier: PASS=1065 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-02, product 1.31.0), assigned **51–58**. Earlier: PASS=844 FAIL=22 SKIP=0 (`./tests/run.sh`, 2026-09-28, product 1.28.0). Those 22 were TP-DL-* `tar xzf` cases. The 1.31.0 run’s TP-DL-* cases passed.
+**Product VERSION:** 1.37.0  
+**Last plan update:** 2026-11-27  
+**Last suite run:** PASS=1374 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-11-27, product 1.37.0). **TP-HOST-01** .. **TP-HOST-09**, **TP-UNAME-01** .. **TP-UNAME-04**, **TP-SSH-01** .. **TP-SSH-10**, **TP-DL-01** .. **TP-DL-17**, and **TP-UL-01** .. **TP-UL-18** passed. Prior run: PASS=1269 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-11-16, product 1.36.1). **TP-OS-GB-01** .. **TP-OS-GB-04**, **TP-OS-CMD-01**, **TP-OS-CMD-02**, and **TP-UP-01** .. **TP-UP-19** passed. Prior run: PASS=1224 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-11-16, product 1.36.0). **TP-UP-01** .. **TP-UP-14** passed. Prior run: PASS=1142 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-16, product 1.35.1). **TP-OS-GB-01** .. **TP-OS-GB-04** and **TP-OS-CMD-01** passed. Prior run: PASS=1107 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-14, product 1.35.0). **TP-SSHD-17** passed: a missing sshd names `dnf` on Fedora and RHEL and `apt` on Debian and Ubuntu, and says this program does not run that command. Git Bash, Windows cmd, and macOS each have their own next step. Prior run: PASS=1100 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-14, product 1.34.0). **TP-CLI-14**, **TP-CLI-21**, **TP-CLI-24**, **TP-SSHD-04**, and **TP-CFG-04** / **05** / **09** / **17** passed: front **5** sudoers (**51–55**), **6** self-management (TTY **62** runs about), **7** language block **70–89** (assigned **71–83**); front **8** warns; Termux / Git Bash / Windows cmd omit row **5**. Prior run: PASS=1099 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-10, product 1.33.0). **TP-SSHD-04**, **TP-CFG-04**, **TP-CFG-05**, and **TP-CFG-09** passed: Termux / Git Bash / Windows cmd print `sudoers not available for termux` / `gitbash` / `windows-cmd` before the front numbers and omit row **7**. Prior run: PASS=1091 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-02, product 1.32.0). **TP-CLI-14** and **TP-CLI-24** passed: front **5** language, block **50–69** (assigned **51–63**); **50**, **64**, and **69** do not write the file; front **6** warns and does not open the language board. Earlier: PASS=1065 FAIL=0 SKIP=0 (`./tests/run.sh`, 2026-10-02, product 1.31.0), assigned **51–58**. Earlier: PASS=844 FAIL=22 SKIP=0 (`./tests/run.sh`, 2026-09-28, product 1.28.0). Those 22 were TP-DL-* `tar xzf` cases. The 1.31.0 run’s TP-DL-* cases passed.
 
 Status: **have** = automated today · **todo** = needed · **optional** · **n/a** · **skip** (environment)
 
@@ -28,9 +28,11 @@ Status: **have** = automated today · **todo** = needed · **optional** · **n/a
 | sshd start is a background daemon (not a service manager) | have | TP-SSHD-01, TP-SSHD-02 |
 | POSIX Linux systemd unit path (`systemctl` start/stop/restart) | have | TP-SSHD-09..14 |
 | this-login `~/.ssh/config` dns-ip list / show / set / add / delete / unset | have | TP-DNS-01..49 |
-| OpenSSH client `ssh` Host pick | have | TP-SSH-01..09 |
-| remote folder `download` tar.gz into cwd | have | TP-DL-01..17 |
-| local folder `upload` tar.gz onto a Host | have | TP-UL-01..18 |
+| OpenSSH client `ssh` Host pick | have | TP-SSH-01..10 (`tests/test_ssh.sh`) |
+| remote folder `download` tar.gz into cwd | have | TP-DL-01..17 (`tests/test_download.sh`) |
+| local folder `upload` tar.gz onto a Host | have | TP-UL-01..18 (`tests/test_upload.sh`) |
+| connection host list (config, hosts file, history) | have | TP-HOST-01..09 (`tests/test_hosts.sh`) |
+| local `util_uname` and test-purpose switches | have | TP-UNAME-01..04 (`tests/test_uname.sh`) |
 | `upplace` same-named remote folder, backup, `/tmp`, `cp -rP` | have | TP-UP-01..14 |
 | Automatic companion link on install (file://) | have | TP-CSUM-01 |
 | Backup / restore / sudoers emit | n/a | Absent by design (not a backup product) |
@@ -188,61 +190,84 @@ This product **is** online-installable (`SCRIPT_URL`, `self-update`, `version-ch
 
 | TP-ID | Intent | Suite | Primary requirement(s) | Status |
 |-------|--------|-------|------------------------|--------|
-| TP-SSH-01 | help lists `ssh` | `tests/test_ssh_download.sh` | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
-| TP-SSH-02 | non-interactive `ssh` by name uses Host alias | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-SSH-03 | `ssh` by number | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-SSH-04 | missing operand fail-closed | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-SSH-05 | unknown Host fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-SSH-06 | JSON `ssh` does not start a session | test_ssh_download | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
-| TP-SSH-07 | TTY pick Host 1; user default `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-SSH-08 | TTY user override `-l otheruser` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-SSH-09 | TTY menu numbers ssh **12** / download **13** | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-SSH-10 | Commented HostKeyAlgorithms on the Host → `ssh -o HostKeyAlgorithms=+ssh-rsa` | test_ssh_download | requirement-domain-sshd | **have** |
+| TP-SSH-01 | help lists `ssh` | `tests/test_ssh.sh` | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
+| TP-SSH-02 | non-interactive `ssh` by name uses Host alias | test_ssh | requirement-domain-sshd | **have** |
+| TP-SSH-03 | `ssh` by number | test_ssh | requirement-domain-sshd | **have** |
+| TP-SSH-04 | missing operand fail-closed | test_ssh | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-SSH-05 | unknown Host fail-closed | test_ssh | requirement-domain-sshd | **have** |
+| TP-SSH-06 | JSON `ssh` does not start a session | test_ssh | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
+| TP-SSH-07 | TTY pick Host 1; user default `-l` | test_ssh | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-SSH-08 | TTY user override `-l otheruser` | test_ssh | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-SSH-09 | TTY menu numbers ssh **12** / download **13** | test_ssh | requirement-domain-sshd | **have** |
+| TP-SSH-10 | Commented HostKeyAlgorithms on the Host → `ssh -o HostKeyAlgorithms=+ssh-rsa` | test_ssh | requirement-domain-sshd | **have** |
 
 ### TP-DL (remote folder download)
 
 | TP-ID | Intent | Suite | Primary requirement(s) | Status |
 |-------|--------|-------|------------------------|--------|
-| TP-DL-01 | help lists `download` | test_ssh_download | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
-| TP-DL-02 | non-interactive download extracts in cwd | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-03 | remembers folder for that Host | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-04 | TTY numbered previous folder | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-05 | TTY type a new folder path | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-06 | missing folder fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-07 | refuse shell metacharacters in folder | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-08 | JSON download one object | test_ssh_download | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
-| TP-DL-09 | `Host *` is not a ssh/download row | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-10 | TTY download default user `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-11 | TTY download user override `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-12 | TTY invalid user fail-closed; Next names download | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-13 | TTY `""` omits `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-DL-14 | `~/folder` accepted (operand + TTY); remote `"$HOME"`; not this-login HOME | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-15 | `~` alone fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-16 | `~user/path` fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-DL-17 | TTY out-of-range folder number warns and redisplays | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-01 | help lists `download` | test_download | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
+| TP-DL-02 | non-interactive download extracts in cwd | test_download | requirement-domain-sshd | **have** |
+| TP-DL-03 | remembers folder for that Host | test_download | requirement-domain-sshd | **have** |
+| TP-DL-04 | TTY numbered previous folder | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-05 | TTY type a new folder path | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-06 | missing folder fail-closed | test_download | requirement-domain-sshd | **have** |
+| TP-DL-07 | refuse shell metacharacters in folder | test_download | requirement-domain-sshd | **have** |
+| TP-DL-08 | JSON download one object | test_download | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
+| TP-DL-09 | `Host *` is not a ssh/download row | test_download | requirement-domain-sshd | **have** |
+| TP-DL-10 | TTY download default user `-l` | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-11 | TTY download user override `-l` | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-12 | TTY invalid user fail-closed; Next names download | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-13 | TTY `""` omits `-l` | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-DL-14 | `~/folder` accepted (operand + TTY); remote `"$HOME"`; not this-login HOME | test_download | requirement-domain-sshd | **have** |
+| TP-DL-15 | `~` alone fail-closed | test_download | requirement-domain-sshd | **have** |
+| TP-DL-16 | `~user/path` fail-closed | test_download | requirement-domain-sshd | **have** |
+| TP-DL-17 | TTY out-of-range folder number warns and redisplays | test_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
 
 ### TP-UL (local folder upload)
 
 | TP-ID | Intent | Suite | Primary requirement(s) | Status |
 |-------|--------|-------|------------------------|--------|
-| TP-UL-01 | help lists `upload` | test_ssh_download | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
-| TP-UL-02 | non-interactive upload streams local tar.gz; remote extracts under `"$HOME"` | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-03 | remembers local folder for that Host | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-04 | TTY numbered previous local folder | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-05 | TTY type a new local path | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-06 | missing folder operand fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-07 | refuse shell metacharacters in folder | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-08 | JSON upload one object | test_ssh_download | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
-| TP-UL-09 | `Host *` is not an upload row | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-10 | TTY upload default user `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-11 | TTY upload user override `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-12 | TTY invalid user fail-closed; Next names upload | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-13 | TTY `""` omits `-l` | test_ssh_download | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
-| TP-UL-14 | local `~/folder` accepted; this-login HOME for local tar; remote dest `"$HOME"` not this-login path | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-15 | `~` alone fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-16 | `~user/path` fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-17 | missing local directory fail-closed | test_ssh_download | requirement-domain-sshd | **have** |
-| TP-UL-18 | TTY client menu numbers upload **14** | test_ssh_download | requirement-domain-sshd · requirement-shell-cli-default-interaction | **have** |
+| TP-UL-01 | help lists `upload` | test_upload | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
+| TP-UL-02 | non-interactive upload streams local tar.gz; remote extracts under `"$HOME"` | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-03 | remembers local folder for that Host | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-04 | TTY numbered previous local folder | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-05 | TTY type a new local path | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-06 | missing folder operand fail-closed | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-07 | refuse shell metacharacters in folder | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-08 | JSON upload one object | test_upload | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
+| TP-UL-09 | `Host *` is not an upload row | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-10 | TTY upload default user `-l` | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-11 | TTY upload user override `-l` | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-12 | TTY invalid user fail-closed; Next names upload | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-13 | TTY `""` omits `-l` | test_upload | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-UL-14 | local `~/folder` accepted; this-login HOME for local tar; remote dest `"$HOME"` not this-login path | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-15 | `~` alone fail-closed | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-16 | `~user/path` fail-closed | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-17 | missing local directory fail-closed | test_upload | requirement-domain-sshd | **have** |
+| TP-UL-18 | TTY client menu numbers upload **14** | test_upload | requirement-domain-sshd · requirement-shell-cli-default-interaction | **have** |
+
+### TP-HOST (connection host list)
+
+| TP-ID | Intent | Suite | Primary requirement(s) | Status |
+|-------|--------|-------|------------------------|--------|
+| TP-HOST-01 | TTY order is Host aliases, then HostName, then the hosts file, then history; IPv4 is not a row; an unknown number warns | test_hosts | requirement-domain-sshd · requirement-shell-interactive-vs-noninteractive | **have** |
+| TP-HOST-02 | a number pick of a history host connects and stores that host once | test_hosts | requirement-domain-sshd · requirement-shell-cli-storage | **have** |
+| TP-HOST-03 | row 0 then a typed host; leaf `remote-hosts` is mode 0600 | test_hosts | requirement-domain-sshd · requirement-shell-cli-storage | **have** |
+| TP-HOST-04 | argv alias is stored; an unknown argv name names `dns list`; JSON remembers and does not start ssh | test_hosts | requirement-domain-sshd · requirement-shell-output-requirements | **have** |
+| TP-HOST-05 | a typed IPv4 is stored and is not a row; loopback is not stored | test_hosts | requirement-domain-sshd · requirement-shell-cli-storage | **have** |
+| TP-HOST-06 | a hosts-file block list adds no row | test_hosts | requirement-domain-sshd | **have** |
+| TP-HOST-07 | `--rc-root` with Android reads `usr/etc/hosts` and ignores the other hosts file | test_hosts | requirement-domain-sshd · requirement-shell-cli-interface | **have** |
+| TP-HOST-08 | a Termux prefix file is the source; a missing prefix file does not call `uname -a` or `-o` | test_hosts | requirement-domain-sshd · requirement-shell-script-coding | **have** |
+| TP-HOST-09 | the dns picker still says `0. Exit` | test_hosts | requirement-domain-sshd · requirement-shell-cli-default-interaction | **have** |
+
+### TP-UNAME (local uname wrapper)
+
+| TP-ID | Intent | Suite | Primary requirement(s) | Status |
+|-------|--------|-------|------------------------|--------|
+| TP-UNAME-01 | the ship unit has no raw `uname` substitution; `util_uname` is present; an overlay is not a command; help lists the three switches | test_uname | requirement-shell-script-coding · requirement-shell-cli-interface | **have** |
+| TP-UNAME-02 | a switch after the verb still runs version; the last overlay wins | test_uname | requirement-shell-cli-interface | **have** |
+| TP-UNAME-03 | `--uname-a` before the verb is not a command | test_uname | requirement-shell-cli-interface | **have** |
+| TP-UNAME-04 | a missing, empty, or dash-leading value dies with `Next:`; a `--json` die is `out_error` | test_uname | requirement-shell-cli-interface · requirement-shell-exit-condition | **have** |
 
 ### TP-UP (upload and replace)
 

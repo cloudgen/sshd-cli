@@ -121,8 +121,16 @@ ci_isolated_env() {
     export SCRIPT_URL
     unset CHECKSUM 2>/dev/null || true
     unset BASHRC 2>/dev/null || true
+    unset SSHD_UNAME_S 2>/dev/null || true
+    unset SSHD_UNAME_A 2>/dev/null || true
+    unset SSHD_RC_ROOT 2>/dev/null || true
+    unset SSHD_CLI_HOST_OVERRIDE 2>/dev/null || true
     CI_BASHRC=
     CI_BASHRC_DIR=
+    # Empty hosts fixture so the suite does not read this login's /etc/hosts.
+    CI_HOSTS_EMPTY="${CI_HOME}/hosts-empty"
+    : > "${CI_HOSTS_EMPTY}"
+    export SSHD_CLI_HOSTS_FILE="${CI_HOSTS_EMPTY}"
 }
 
 # Redirect BASHRC to a file in a random temp folder (not ${HOME}/.bashrc).
@@ -156,6 +164,59 @@ ci_cleanup_env() {
         CI_GLOBAL_BIN=
     fi
     unset GLOBAL_BIN 2>/dev/null || true
+    unset SSHD_CLI_HOSTS_FILE 2>/dev/null || true
+    unset SSHD_UNAME_S 2>/dev/null || true
+    unset SSHD_UNAME_A 2>/dev/null || true
+    unset SSHD_RC_ROOT 2>/dev/null || true
+    unset SSHD_CLI_HOST_OVERRIDE 2>/dev/null || true
+}
+
+# Run SCRIPT under a PTY. Sends PTY_IN (default "9") plus a trailing newline.
+# Kills the child after PTY_TIMEOUT seconds (default 6) so a missed payload
+# cannot hang the suite. Prints child output on stdout.
+ci_pty_capture() {
+    python3 - "$@" <<'PY'
+import os, pty, select, signal, sys, time
+script = sys.argv[1]
+cmd = sys.argv[2:]
+payload = (os.environ.get("PTY_IN", "9") + "\n").encode()
+timeout = float(os.environ.get("PTY_TIMEOUT", "6"))
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv("/bin/sh", ["sh", script] + cmd)
+time.sleep(0.2)
+try:
+    os.write(fd, payload)
+except OSError:
+    pass
+out = bytearray()
+end = time.time() + timeout
+exited = False
+while time.time() < end:
+    r, _, _ = select.select([fd], [], [], 0.2)
+    if fd in r:
+        try:
+            chunk = os.read(fd, 4096)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    wpid, _st = os.waitpid(pid, os.WNOHANG)
+    if wpid:
+        exited = True
+        break
+if not exited:
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        pass
+try:
+    os.waitpid(pid, 0)
+except ChildProcessError:
+    pass
+sys.stdout.buffer.write(out.replace(b"\r\n", b"\n").replace(b"\r", b"\n"))
+PY
 }
 
 # Operator identity captured at source time (before ci_isolated_env).

@@ -1,5 +1,5 @@
 **file**: docs/requirements/requirement-domain-upplace.md
-**Status**: Active (Version 1.2.0)
+**Status**: Active (Version 1.2.1)
 **Area**: domain
 **Key**: `requirement-domain-upplace`
 **Philosophy**: CIAO **v2.10.2** / CIAO-Lite (Caution • Intentional • Anti-fragile • Over-engineered / Over-protect)
@@ -54,7 +54,7 @@ The operator answers the same opening questions as **upload** (Host, then user, 
 
 | Field | Secret? | Prompt label | Default | Skip-if |
 |-------|---------|--------------|---------|---------|
-| Host | no | numbered Host pick (same list as `dns`) | none | first operand present |
+| Host | no | connection host list (`requirement-domain-sshd` §10.1) | none | first operand present |
 | user | no | user [default] | Host `User` if set, else this login (`id -un`) | non-interactive / `--json` / quiet / no TTY |
 | local folder | no | local folder (absolute, relative, or `~/folder` on this login) | numbered previous local paths for that Host | never; empty is fail-closed |
 | target | no | target folder on that host (the same-named folder, or its parent; absolute or `~/folder` under that ssh user home) | none (no history list) | never; empty is fail-closed |
@@ -62,7 +62,7 @@ The operator answers the same opening questions as **upload** (Host, then user, 
 | Mode | MUST | MUST NOT |
 |------|------|----------|
 | **Order** | Host, then user, then local folder, then target. The target is last | Ask the remote destination first |
-| **Host pick** | Same concrete Host list as `dns` / `ssh` / `upload`. TTY with no first operand: pick Host. `0` or empty leaves with status 0 and no error. Non-interactive: require `<n\|name>` | Follow `Include`; treat `Host *` as a concrete entry |
+| **Host pick** | The connection host list in `requirement-domain-sshd` §10.1. TTY with no first operand: that list (`0` asks for a host; an empty first Enter reprints; EOF leaves with status 0). Non-interactive: require `<n\|name>` (dns index, not the merged TTY index) | Follow `Include`; treat `Host *` as a concrete entry; leave on an empty first Enter |
 | **User (TTY)** | Same contract as `upload`. `-l` only when the user is non-empty. An empty saved User omits `-l` | Skip the user prompt on TTY; hang under `--json` / quiet / no TTY; `$()` a `read` helper |
 | **Local folder** | Same memory file as `upload` (`{{HOME}}/.local/{{APP_NAME}}/upload-folders`). A `~/folder` prefix expands against **this login’s** `HOME` only. The path **MUST** be a directory. Out-of-range number warns and redisplays. Empty → `out_die` | Share `download-folders`; call the upload validator; treat the path as remote |
 | **Target** | Absolute, or `~/` relative to the **remote ssh user’s** home. The same-named folder, or the parent of that folder. Quote with the download remote-quote so `~/folder` becomes `"$HOME"/'folder'` for the remote shell. Do not expand that `~` against this login. No target history file | Accept a relative path, `~`, `~/`, `~user`, `.`, `..`, `/` alone, or a leading `-` |
@@ -121,7 +121,7 @@ Worked sample basename: `app.20261116.bak` (local folder `app`, this login’s d
 | Item | Value |
 |------|--------|
 | Product | `sshd-cli` |
-| Version | `1.36.2` (`VERSION="1.36.2"`) |
+| Version | `1.37.0` (`VERSION="1.37.0"`) |
 | Handler | `sshd_cmd_upplace` |
 | Menu | client **19**, short `upplace` |
 | Typed leaf | `upplace` runs the handler and returns 0 so the front board returns |
@@ -225,10 +225,11 @@ Copied substance for the words this requirement uses. No harness paths.
 
 | Date | Status | Notes |
 |------|--------|-------|
+| 2026-11-27 | Active 1.2.1 | The host question uses the connection host list in `requirement-domain-sshd` §10.1. Row 0 asks for a host. An empty first Enter reprints. EOF leaves. Argv `N` stays the dns index. Product `1.37.0` |
 | 2026-11-16 | Active 1.2.0 | A target whose basename is not the local folder is that folder’s parent (`~/sites` and local `app` resolve to `~/sites/app`). The remote home is refused before the join. The parent is not renamed. Product `1.36.2`. **TP-UP-05** is the missing child. **TP-UP-20** is the parent replace |
 | 2026-11-16 | Active 1.1.0 | Windows `upload` and `upplace` use a zip. When `/tmp` is missing, the stage is the cache folder. A non-Windows pair stays `tar.gz` to `/tmp`. Product `1.36.1`. **TP-UP-15** .. **TP-UP-19** |
 | 2026-11-16 | Active 1.0.0 | `upplace` on client **19**. Product `1.36.0`. Pre-check stops return to the menu. Backup `name.yyyyMMdd.bak`, then `tar.gz` to `/tmp`, `cp -rP`, cleanup both sides. **TP-UP-01** .. **TP-UP-14** |
 
-**Last Updated**: 2026-11-16 (1.2.0 parent target joins the local basename. 1.1.0 Windows zip and cache folder when `/tmp` is missing. 1.0.0 client **19**)
+**Last Updated**: 2026-11-27 (1.2.1 host question is the connection host list. 1.2.0 parent target joins the local basename. 1.1.0 Windows zip and cache folder when `/tmp` is missing. 1.0.0 client **19**)
 **Owner**: Cloudgen Wong
 **Alignment**: Registry `docs/requirements/index.md`; **CIAO** (https://github.com/cloudgen/ciao); CIAO-Lite (https://github.com/cloudgen/ciao-lite).

@@ -1,5 +1,5 @@
 **file**: docs/requirements/requirement-shell-script-coding.md  
-**Status**: Active (Version 1.1.5)  
+**Status**: Active (Version 1.1.6)  
 **Area**: shell  
 **Key**: `requirement-shell-script-coding`  
 **Philosophy**: CIAO **v2.10.2** / CIAO-Lite (Caution • Intentional • Anti-fragile • Over-engineered / Over-protect)
@@ -49,7 +49,8 @@ This is the **coding-style related requirement** for sshd-cli (POSIX `/bin/sh`).
 10. In-tool sudo wrappers: **`util_sudo`** for `backup-config` only. SSOT: `requirement-shell-sudoer` (this file **points**; wrap slice `requirement-shell-sudo-command` also points).  
 11. **MUST NOT** `out_die` because `mkdir` of one cache/storage leaf failed while later roots remain untried. Chain SSOT: `requirement-shell-cli-storage`.  
 12. In-place `sed` **MUST** use `sed -i.bak` and then remove the `.bak`. Bare `sed -i` fails on macOS BSD `sed`. Family note: `requirement-shell-macos-cli-coding`.  
-13. Family coding **MUST** stay on the nine homes: `requirement-shell-fedora-redhat-cli-coding`, `requirement-shell-debian-cli-coding`, `requirement-shell-macos-cli-coding`, `requirement-shell-termux-cli-coding`, `requirement-shell-windows-git-bash-cli-coding`, `requirement-shell-windows-cmd-cli-coding`, `requirement-shell-alpine-cli-coding`, `requirement-shell-busybox-cli-coding`, `requirement-shell-other-linux-cli-coding`. The Git Bash home owns the MSYS gzip-stdin ban. This file **MUST NOT** copy those fences. `sshd_fix_os_class` stays `alpine` | `termux` | `posix` (`requirement-domain-sshd`).
+13. Family coding **MUST** stay on the nine homes: `requirement-shell-fedora-redhat-cli-coding`, `requirement-shell-debian-cli-coding`, `requirement-shell-macos-cli-coding`, `requirement-shell-termux-cli-coding`, `requirement-shell-windows-git-bash-cli-coding`, `requirement-shell-windows-cmd-cli-coding`, `requirement-shell-alpine-cli-coding`, `requirement-shell-busybox-cli-coding`, `requirement-shell-other-linux-cli-coding`. The Git Bash home owns the MSYS gzip-stdin ban. This file **MUST NOT** copy those fences. `sshd_fix_os_class` stays `alpine` | `termux` | `posix` (`requirement-domain-sshd`).  
+14. Every local read of a `uname` result **MUST** go through **`util_uname`** (`-s`, `-a`, `-m`, `-o`, `-r`, or none). The `uname` binary appears only inside that function. `command -v uname` may stay and does not run `uname`. `-s` uses `SSHD_UNAME_S` when that variable is set. `-a` uses `SSHD_UNAME_A` when that variable is set. `-m`, `-o`, `-r`, and a bare call always run the real `uname`. A remote probe may run `uname` on the remote host. The ship unit **MUST NOT** contain adjacent `$(uname` or a backtick `uname`. Test-purpose switches `--uname-s WORD`, `--uname-a WORD`, and `--rc-root DIR` are parsed before storage so the cache host kind sees `-s`. The last occurrence wins. They may sit before or after the verb and are not command tokens. A missing, empty, or dash-leading WORD dies with `Next:`. `--json` is noticed first so that die is one JSON error object. `rc-test` keeps `--root`. Overlay names are `SSHD_UNAME_S`, `SSHD_UNAME_A`, `SSHD_RC_ROOT`, `SSHD_CLI_HOSTS_FILE`, and optional `SSHD_CLI_HOST_OVERRIDE` (`termux`, `multiuser`, `gitbash`, or `windows-cmd`). **MUST NOT** copy another product’s overlay names. Help lists the three switches under the test-purpose heading, next to `rc-test`.
 
 ### 2.1 Implementation Notes (this project)
 
@@ -60,6 +61,7 @@ This is the **coding-style related requirement** for sshd-cli (POSIX `/bin/sh`).
 | `set -u` | yes (file top) |
 | Menu read | `app_cmd_menu` and each child board call `read -r` in the current shell. Verbatim bodies: `requirement-shell-cli-default-interaction` §2.11 |
 | Sudo wrap | `util_sudo` (`backup-config` only; `requirement-shell-sudoer`) |
+| uname | `util_uname` only. Switches `--uname-s`, `--uname-a`, `--rc-root` |
 
 ### 2.2 Why This Requirement Exists (Direct CIAO Alignment)
 
@@ -122,6 +124,6 @@ Helpers (this product): `sshd_is_termux`, `sshd_is_git_bash`, `sshd_is_windows_c
 | `docs/requirements/requirement-shell-other-linux-cli-coding.md` | Other POSIX Linux coding fence |
 | `./sshd-cli` | Implementation |
 
-**Last Updated**: 2026-10-14 (1.1.5 nine family coding homes. The Git Bash home owns the MSYS gzip-stdin ban. 1.1.4 family coding homes own Fedora/Red Hat, Debian, macOS, Termux, and Windows Git Bash. In-place `sed` is `sed -i.bak`. 2026-09-28 (1.1.3 menu `read` is `app_cmd_menu` and the child boards. 1.1.2 quoted those bodies in the peer requirements))  
+**Last Updated**: 2026-11-27 (1.1.6 `util_uname` and test-purpose `--uname-s`, `--uname-a`, `--rc-root`. 1.1.5 nine family coding homes. The Git Bash home owns the MSYS gzip-stdin ban. 1.1.4 family coding homes own Fedora/Red Hat, Debian, macOS, Termux, and Windows Git Bash. In-place `sed` is `sed -i.bak`. 2026-09-28 (1.1.3 menu `read` is `app_cmd_menu` and the child boards. 1.1.2 quoted those bodies in the peer requirements))  
 **Owner**: Cloudgen Wong  
 **Alignment**: Registry `docs/requirements/index.md`; **CIAO** (https://github.com/cloudgen/ciao); CIAO-Lite (https://github.com/cloudgen/ciao-lite).

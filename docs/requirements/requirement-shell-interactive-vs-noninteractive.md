@@ -1,5 +1,5 @@
 **file**: docs/requirements/requirement-shell-interactive-vs-noninteractive.md  
-**Status**: Active (Version 1.2.7)  
+**Status**: Active (Version 1.2.8)  
 **Philosophy**: CIAO / CIAO-Lite (Caution • Intentional • Anti-fragile • Over-engineered)
 
 ## 1. Purpose
@@ -342,7 +342,7 @@ Helpers (this product): `sshd_is_termux`, `sshd_is_git_bash`, `sshd_is_windows_c
 10. Let `inst_maybe_install` return success under `--quiet` / `--json` without calling `inst_perform_install` when the program is not installed.  
 11. Re-test `[ -t 0 ]` / `[ -t 1 ]` inside helpers as the sole interactive gate; helpers **MUST** consume process `TTY`.  
 12. Strip the **Under command line for normal user only** section, or recommend `sudo curl | sh` / Type 1 sudo on that class.  
-13. Hang `dns` / `dns edit` / `dns delete` / `dns unset` / `ssh` / `download` / `upload` / `upplace` in non-interactive mode, or `$()` the dns field / user / folder / target `read` (**do-not-capture-read**). Non-interactive `dns` with no subcommand **MUST** list and return. Non-interactive `dns delete N` and `dns unset N field` **MUST NOT** prompt. Non-interactive `ssh` / `download` / `upload` / `upplace` without required operands **MUST** fail closed.  
+13. Hang `dns` / `dns edit` / `dns delete` / `dns unset` / `ssh` / `download` / `upload` / `upplace` in non-interactive mode, or `$()` the dns field / user / folder / target / host-list `read` (**do-not-capture-read**). Non-interactive `dns` with no subcommand **MUST** list and return. Non-interactive `dns delete N` and `dns unset N field` **MUST NOT** prompt. Non-interactive `ssh` / `download` / `upload` / `upplace` without required operands **MUST** fail closed. A TTY connection host list (`requirement-domain-sshd` §10.1) prints `0. Enter a host`. EOF on that `read` leaves with status 0. An empty first Enter warns and reprints. The dns Host picker stays `0. Exit`.  
 14. `out_die` (or exit non-zero) solely because a TTY numbered menu received an unknown or out-of-range choice. **MUST** warn and display **that same list** again (main, sudoers, dns action, Host pick, unset picker, download/upload folder pick).
 
 **Supporting non-interactive environments cleanly is mandatory for CIAO compliance.**
@@ -381,16 +381,17 @@ Mode-related work for sshd-cli is **not done** if any of the following fail:
 
 | TP family / ID | Suite | Status |
 |----------------|-------|--------|
-| **TP-SSH-07**, **TP-SSH-08** | `tests/test_ssh_download.sh` | have |
-| **TP-DL-04**, **TP-DL-05**, **TP-DL-10** .. **TP-DL-17** | `tests/test_ssh_download.sh` | have |
+| **TP-SSH-07**, **TP-SSH-08** | `tests/test_ssh.sh` | have |
+| **TP-DL-04**, **TP-DL-05**, **TP-DL-10** .. **TP-DL-17** | `tests/test_download.sh` | have |
+| **TP-HOST-01** .. **TP-HOST-09** | `tests/test_hosts.sh` | **have** |
 | **TP-DNS-13**, **TP-DNS-20**, **TP-DNS-21**, **TP-DNS-44**, **TP-DNS-47** .. **TP-DNS-49** | `tests/test_dns.sh` | have |
 | **TP-SSHD-05**, **TP-SSHD-16** | `tests/test_cli.sh` | have |
 | **TP-CFG-17** | `tests/test_config_backup.sh` | have |
-| **TP-UL-01** .. **TP-UL-18** | `tests/test_ssh_download.sh` | **have** |
+| **TP-UL-01** .. **TP-UL-18** | `tests/test_upload.sh` | **have** |
 | **TP-UP-13** menu return after a missing target | `tests/test_upplace.sh` | **have** |
 
 **Map:** `reviews/test-plan.md`
 
-**Last Updated**: 2026-11-16 (1.2.7 `upplace` TTY walk ends with the target folder. 1.2.6 zero-arg menu handler is `app_cmd_menu`. 1.2.5 `prompt_yes_no` and `prompt_ask` samples are the `./sshd-cli` functions. 2026-09-16 finished TTY leaf redisplays the front board; **TP-CLI-22**. TTY unknown menu choice redisplays that layer; DTV **TP-SSHD-16** · **TP-DNS-47..49** · **TP-CFG-17** · **TP-DL-17**)  
+**Last Updated**: 2026-11-27 (1.2.8 connection host list: `0. Enter a host`, empty Enter reprints, EOF leaves. Dns picker stays `0. Exit`. 1.2.7 `upplace` TTY walk ends with the target folder. 1.2.6 zero-arg menu handler is `app_cmd_menu`. 1.2.5 `prompt_yes_no` and `prompt_ask` samples are the `./sshd-cli` functions. 2026-09-16 finished TTY leaf redisplays the front board; **TP-CLI-22**. TTY unknown menu choice redisplays that layer; DTV **TP-SSHD-16** · **TP-DNS-47..49** · **TP-CFG-17** · **TP-DL-17**)  
 **Owner**: sshd-cli project maintainers  
 **Alignment**: Registry `docs/requirements/index.md`; CIAO Principles 1, 2, 3, 16, 4, 20 (v2.10.2) (https://github.com/cloudgen/ciao); CIAO-Lite (https://github.com/cloudgen/ciao-lite).

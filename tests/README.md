@@ -4,9 +4,12 @@
 
 ```sh
 ./tests/run.sh
+./tests/run.sh ssh
 # or
-sh tests/run.sh
+sh tests/run.sh hosts
 ```
+
+One subject is one `run_test_*` the runner can start alone. The name `all` runs every subject.
 
 Exit **0** when all assertions pass; **1** on failure; **2** if ship unit missing.
 
@@ -20,7 +23,12 @@ Exit **0** when all assertions pass; **1** on failure; **2** if ship unit missin
 | `test_local_lifecycle.sh` | install / self-uninstall / about / login rc / `BASHRC` fixture / sibling / scoped uninstall / heal / `rc-test` / Termux pkg mock / companion link / daemon hint / Android wake lock | **TP-LC-*** · **TP-CSUM-01** · **TP-SSHD-02** · **TP-TX-08..16** |
 | `test_dns.sh` | this-login `~/.ssh/config` Host list (dns-ip; edit/add/delete/unset; as Termux / identity / Old OpenSSH comments; simpler Ciphers/MACs; **minted** Host/IP; TTY unknown retry; alpine comments `GSSAPI*`) | **TP-DNS-01..52** |
 | `test_fix_config.sh` | `fix-config` flags, OS comment table, automatic pass on `version` | **TP-FIX-01..14** |
-| `test_ssh_download.sh` | OpenSSH client Host pick (`ssh`) + user default + commented `HostKeyAlgorithms` `-o` + remote folder tar.gz (`download`) + local folder tar.gz (`upload`) with TTY user default and `~/folder`; fake `SSHD_CLI_SSH`. Those rows are not an MSYS reader | **TP-SSH-01..10** · **TP-DL-01..17** · **TP-UL-01..18** |
+| `ssh_fixture.sh` | Minted Host fixture and fake `ssh` shared by the client-verb subjects | — |
+| `test_ssh.sh` | OpenSSH client Host pick, user default, commented `HostKeyAlgorithms` `-o` | **TP-SSH-01..10** |
+| `test_download.sh` | Remote folder tar.gz (`download`), TTY user default, `~/folder` | **TP-DL-01..17** |
+| `test_upload.sh` | Local folder tar.gz (`upload`), TTY user default, `~/folder` | **TP-UL-01..18** |
+| `test_hosts.sh` | Connection host list: ssh config, OS hosts file, `remote-hosts`, Termux prefix, `--rc-root` | **TP-HOST-01..09** |
+| `test_uname.sh` | `util_uname` and `--uname-s` / `--uname-a` / `--rc-root` | **TP-UNAME-01..04** |
 | `test_os_transfer.sh` | MSYS2 / Git Bash finished-file transfer and the Windows_NT pipe; fake `ssh` and `scp` | **TP-OS-GB-01..04** · **TP-OS-CMD-01** |
 | `test_upplace.sh` | `upplace`: same-named remote folder, backup `name.yyyyMMdd.bak`, tar.gz to `/tmp`, `cp -rP`, home and name stops, menu return; fake `ssh` and `scp` under `/tmp` | **TP-UP-01..14** |
 | `test_config_backup.sh` | `backup-config` / `sync-config` / `sync-from-remote` / sudoers grant; Termux Git Bash Windows cmd hide; TTY sudoers unknown retry | **TP-CFG-01..17** |

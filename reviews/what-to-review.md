@@ -4,8 +4,8 @@
 **Class:** software-development · domain SSOT `requirement-domain-sshd` · online-install channel + TTY menu / non-TTY CLI self-install.  
 **Always load first:** `reviews/lessons.md`
 
-**Last plan update:** 2026-11-16  
-**Ship unit VERSION:** 1.36.2  
+**Last plan update:** 2026-11-27  
+**Ship unit VERSION:** 1.37.0  
 **Suite baseline:** see `reviews/test-plan.md`
 
 ---
@@ -15,7 +15,7 @@
 | # | Check | Notes |
 |---|--------|-------|
 | P1 | Read `docs/requirements/index.md` | 34 Active (class + 28 shell + domain sshd + `requirement-domain-upplace` + 3 pointers), including `requirement-shell-exit-condition` and the nine CLI coding homes. The Git Bash home owns the MSYS gzip-stdin ban. From **1.35.1** an MSYS reader uses a finished file |
-| P2 | Confirm ship unit `src/sshd-cli` / `./sshd-cli` | `APP_NAME` / `VERSION` hard-assign (**1.36.2**); same bytes |
+| P2 | Confirm ship unit `src/sshd-cli` / `./sshd-cli` | `APP_NAME` / `VERSION` hard-assign (**1.37.0**); same bytes; `sshd-cli.sha256` is the bare hex |
 | P2a | Language menu numbers | Front **7** language. Block **70–89** is at most 20 languages. Assigned **71–83**. **70** and **84–89** are not printed. Front **8** is not a row. **TP-CLI-24** |
 | P3 | Load `reviews/lessons.md` and re-check open L-* that still apply | Skip L-SUDOERS / restore lessons as parent-only |
 | P4 | Run `./tests/run.sh` | Record PASS/FAIL/SKIP in report |
@@ -31,8 +31,8 @@
 | Surface | Path | Review focus |
 |---------|------|--------------|
 | Class | `requirement-class-software-dev.md` | posix-sh; Termux sshd purpose; **project nature** |
-| Domain | `requirement-domain-sshd.md` · `requirement-domain-upplace.md` | status/start/stop/port/keys/menu/dns; `fix-config` comments unsupported OpenSSH client keywords by OS and runs on every start against `~/.ssh/config`; Termux daemonize; POSIX Linux systemd `systemctl` unit path; this-login ssh_config dns-ip; non-root server hides **22–24**; Termux Old OpenSSH comments + `ssh -o`; TTY unknown choice redisplay; **upload** client **14** (**TP-UL-01..18** are a fake `ssh`, not an MSYS reader; **TP-OS-GB-01..04** and **TP-OS-CMD-01** have; **TP-OS-ALP-01**, **TP-OS-BB-01**, **TP-OS-OTH-01** stay todo); **upplace** client **19** (**TP-UP-01..14**); sudoers front **5** |
-| CLI interface | `requirement-shell-cli-interface.md` | This-login + domain commands, flags, dispatch; dual mention |
+| Domain | `requirement-domain-sshd.md` · `requirement-domain-upplace.md` | status/start/stop/port/keys/menu/dns; `fix-config` comments unsupported OpenSSH client keywords by OS and runs on every start against `~/.ssh/config`; Termux daemonize; POSIX Linux systemd `systemctl` unit path; this-login ssh_config dns-ip; non-root server hides **22–24**; Termux Old OpenSSH comments + `ssh -o`; TTY unknown choice redisplay; **upload** client **14** (**TP-UL-01..18** are a fake `ssh`, not an MSYS reader; **TP-OS-GB-01..04** and **TP-OS-CMD-01** have; **TP-OS-ALP-01**, **TP-OS-BB-01**, **TP-OS-OTH-01** stay todo); **upplace** client **19** (**TP-UP-01..14**); from **1.37.0** a TTY `ssh`, `download`, `upload`, or `upplace` with no host shows one unsorted list (ssh-config names, then HostName domains, then the OS hosts file or Termux `$PREFIX/etc/hosts`, then `remote-hosts`; **TP-HOST-01..09**); local uname is `util_uname` (**TP-UNAME-01..04**); sudoers front **5** |
+| CLI interface | `requirement-shell-cli-interface.md` | This-login + domain commands, flags, dispatch; dual mention; test-purpose `--uname-s`, `--uname-a`, `--rc-root`; `rc-test` stays `--root` |
 | Empty argv | `requirement-shell-cli-zero-arguments.md` · `requirement-shell-cli-self-install.md` | TTY **menu** / non-TTY **CLI self-install** (not payload) |
 | Self-management | `requirement-shell-self-management.md` | install / self-update / self-uninstall; companion **call site** |
 | Path / shell-rc | `requirement-shell-path-and-shell-support.md` | PATH + profile; sibling unify; **TP-LC-20..22**; `rc-test` ship Gap |
@@ -40,9 +40,9 @@
 | Exit catalog | `requirement-shell-exit-condition.md` | `out_die` status 1; direct `return 1`; status 0; warn-and-continue |
 | Modular design | `requirement-shell-modular-function-design.md` | domain prefix **`sshd_*`** |
 | Idempotency | `requirement-shell-idempotency.md` | Re-install / pipe re-run (not TTY empty argv); bashrc exact-PATH no-op |
-| Storage | `requirement-shell-cli-storage.md` | Per-login per-process cache (Linux shm → tmp → `~/.cache`; Git Bash tmp → AppData; Mac tmp → Library/Caches → `~/cache`); silent tier miss; persistence `${HOME}/.local/${APP_NAME}` |
-| Interactive vs non-interactive | `requirement-shell-interactive-vs-noninteractive.md` | TTY ask vs pipe never-wait; unknown TTY menu redisplay |
-| Script coding | `requirement-shell-script-coding.md` | `set -u`; do-not-capture-read |
+| Storage | `requirement-shell-cli-storage.md` | Per-login per-process cache (Linux shm → tmp → `~/.cache`; Git Bash tmp → AppData; Mac tmp → Library/Caches → `~/cache`); silent tier miss; persistence `${HOME}/.local/${APP_NAME}`; leaf `remote-hosts` mode 0600 |
+| Interactive vs non-interactive | `requirement-shell-interactive-vs-noninteractive.md` | TTY ask vs pipe never-wait; unknown TTY menu redisplay; connection host list row 0, empty Enter reprints, EOF leaves; dns picker stays `0. Exit` |
+| Script coding | `requirement-shell-script-coding.md` | `set -u`; do-not-capture-read; local uname goes through `util_uname` |
 | Automatic checksum | `requirement-shell-automatic-checksum.md` | Companion link/value/result; CHECKSUM not on help |
 | Termux-ish | `requirement-shell-termux-ish.md` | Detect / named `pkg`; Android wake lock auto-acquire + `wake-lock`; Git Bash / Windows cmd |
 

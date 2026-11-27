@@ -1,5 +1,5 @@
 **file**: docs/requirements/requirement-shell-cli-interface.md  
-**Status**: Active (Version 1.14.19)  
+**Status**: Active (Version 1.14.20)  
 **Philosophy**: CIAO / CIAO-Lite (Caution • Intentional • Anti-fragile • Over-engineered)
 
 ## 1. Purpose
@@ -134,7 +134,7 @@ When specializing product **B** from this bootstrap (**A → B only**):
 | **Primary executable** | Repo root `./sshd-cli` (POSIX `/bin/sh`, single-file for `curl \| sh`) |
 | **Dispatcher** | `app_main` (always invoked at end of script: `app_main "$@"` — no `${0##*/}` / APP_NAME basename gate; required for `curl \| sh`) |
 | **Output SSOT** | `out_text` + wrappers (`out_info`, `out_success`, `out_warn`, `out_error`, `out_die`, `out_plain`, `out_json`, …) |
-| **Version SSOT** | `VERSION` default `1.36.2` (script header / config block: `VERSION="1.36.2"`) |
+| **Version SSOT** | `VERSION` default `1.37.0` (script header / config block: `VERSION="1.37.0"`) |
 | **Install paths** | Global: `GLOBAL_BIN` default `/usr/local/bin`, or `${PREFIX}/bin` when Termux `PREFIX/bin` exists; User: `USER_BIN` default `${HOME}/.local/bin` |
 | **Interactive rc write path** | `BASHRC` default `${HOME}/.bashrc`. `install` PATH ensure creates/modifies this file. Tests/CI **MAY** set `BASHRC` to a file in a temp folder. Dual mention: `requirement-shell-path-and-shell-support`. |
 | **Remote channel env (help surface)** | `REPO_USER` / `REPO_NAME` (defaults `cloudgen` / `sshd-cli`); `SCRIPT_URL` composed default `https://raw.githubusercontent.com/${REPO_USER}/${REPO_NAME}/main/${APP_NAME}` (literal product default: `https://raw.githubusercontent.com/cloudgen/sshd-cli/main/sshd-cli`; override via env). **`help` / `about` MUST list these operator channel vars as designed — MUST NOT list `CHECKSUM`** (install-path runtime pin only; see `requirement-shell-automatic-checksum.md`). **`help` Environment also lists `BASHRC`.** |
@@ -238,7 +238,7 @@ fi
 1. Unknown token after flag parse → `out_die` with pointer to `sshd-cli help` (catalog row EX-DIE-196 in `requirement-shell-exit-condition`).  
 2. Zero-cli-verb (no verb; switches allowed) → interactive main menu **or** non-interactive CLI self-install (not help, not JSON help); failures non-zero.  
 3. Command routing table in `app_main` **must** include every **operational** row in the command table above **and** `rc-test`.  
-4. Help text **must** stay aligned with that table (no orphan commands, no listed-but-unrouted commands). Help **MUST** list `rc-test` under a heading **apart** from operational verbs.  
+4. Help text **must** stay aligned with that table (no orphan commands, no listed-but-unrouted commands). Help **MUST** list `rc-test` under a heading **apart** from operational verbs. The same heading lists the test-purpose switches `--uname-s WORD`, `--uname-a WORD`, and `--rc-root DIR`. Those switches are not commands. `rc-test` still uses `--root`. The switch contract is `requirement-shell-script-coding` rule 14. The connection host list is `requirement-domain-sshd` §10.1.  
 5. User-facing strings **must not** use raw `echo`/`printf` outside the `out_*` system (protected low-level helpers excepted only if already CIAO-marked and not for general messages).
 
 #### Explicitly out of scope until a new requirement
@@ -347,6 +347,6 @@ This requirement is satisfied for the sshd-cli shell CLI when all of the followi
 
 ---
 
-**Last Updated**: 2026-11-16 (1.14.19 product `VERSION="1.36.2"`. `upplace` joins a parent target with the local basename. 1.14.18 product `VERSION="1.36.1"`. Windows `upload` and `upplace` use a zip. 1.14.17 product `VERSION="1.36.0"` and `upplace` points at `requirement-domain-upplace`. 1.14.16 product `VERSION="1.35.1"` and the MSYS reader uses the finished file. 1.14.15 MSYS2 / Git Bash gzip reader points at `requirement-shell-windows-git-bash-cli-coding`. Ship unit of that revision still piped. 1.14.14 product `VERSION="1.35.0"`. 1.14.13 front **5** sudoers **51–55**, front **6** self-management **61–67**, front **7** language **71–83**. Product `VERSION="1.34.0"`. 1.14.12 unknown-token exit points at `requirement-shell-exit-condition`. 1.14.11 product `VERSION="1.33.0"`. 1.14.10 language rows **51–63** (`ar`, `pt`, `ru`, `nl`, `el`). Product `VERSION="1.32.0"`. 1.14.9 front **5** language, block **50–69**. Product `VERSION="1.31.0"`. 1.14.8 `fix-config` and the automatic client-config pass. Product `VERSION="1.30.0"`. 1.14.7 language **67–68**; human help and about follow the saved language. 1.14.6 language **63–66**. 1.14.5 front **6** language. 1.14.4 `menu`/`main` handler is `app_cmd_menu`. Zero-cli-verb gate is live after flag parse. Prior: 2026-09-27 `about` cache lines)  
+**Last Updated**: 2026-11-27 (1.14.20 product `VERSION="1.37.0"`. Test-purpose switches `--uname-s`, `--uname-a`, `--rc-root`. 1.14.19 product `VERSION="1.36.2"`. `upplace` joins a parent target with the local basename. 1.14.18 product `VERSION="1.36.1"`. Windows `upload` and `upplace` use a zip. 1.14.17 product `VERSION="1.36.0"` and `upplace` points at `requirement-domain-upplace`. 1.14.16 product `VERSION="1.35.1"` and the MSYS reader uses the finished file. 1.14.15 MSYS2 / Git Bash gzip reader points at `requirement-shell-windows-git-bash-cli-coding`. Ship unit of that revision still piped. 1.14.14 product `VERSION="1.35.0"`. 1.14.13 front **5** sudoers **51–55**, front **6** self-management **61–67**, front **7** language **71–83**. Product `VERSION="1.34.0"`. 1.14.12 unknown-token exit points at `requirement-shell-exit-condition`. 1.14.11 product `VERSION="1.33.0"`. 1.14.10 language rows **51–63** (`ar`, `pt`, `ru`, `nl`, `el`). Product `VERSION="1.32.0"`. 1.14.9 front **5** language, block **50–69**. Product `VERSION="1.31.0"`. 1.14.8 `fix-config` and the automatic client-config pass. Product `VERSION="1.30.0"`. 1.14.7 language **67–68**; human help and about follow the saved language. 1.14.6 language **63–66**. 1.14.5 front **6** language. 1.14.4 `menu`/`main` handler is `app_cmd_menu`. Zero-cli-verb gate is live after flag parse. Prior: 2026-09-27 `about` cache lines)  
 **Owner**: sshd-cli project maintainers  
 **Alignment**: Registry `docs/requirements/index.md`; CIAO Principles 1, 2, 3, 5, 6, 10, 16, 4, 20 (v2.10.2) (https://github.com/cloudgen/ciao); CIAO-Lite (https://github.com/cloudgen/ciao-lite).

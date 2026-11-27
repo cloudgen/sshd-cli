@@ -1,0 +1,273 @@
+# =============================================================================
+# tests/test_download.sh — download remote folder
+# =============================================================================
+# Primary REQs: requirement-domain-sshd, requirement-shell-cli-interface,
+# requirement-shell-interactive-vs-noninteractive
+# Host names are minted per run (synthetic-test-fixture).
+# Fake OpenSSH client via SSHD_CLI_SSH (no real SSH session).
+# =============================================================================
+
+# shellcheck source=helpers.sh
+. "${TESTS_ROOT}/helpers.sh"
+# shellcheck source=ssh_fixture.sh
+. "${TESTS_ROOT}/ssh_fixture.sh"
+
+run_test_download() {
+    t_header "download remote folder (TP-DL)"
+
+    require_cmd sh
+    require_cmd tar
+    require_cmd awk
+
+    ci_isolated_env
+    _ssh_dl_mint
+    _ssh_dl_fixture
+    _ssh_dl_fake
+    _ssh_log="${CI_HOME}/ssh.log"
+    : > "${_ssh_log}"
+
+    # TP-DL-01 help lists download (also TP-SSH-01)
+    _out=$(HOME="${CI_HOME}" sh "${SCRIPT}" help 2>&1)
+    assert_contains "TP-DL-01 help download operand" "$_out" "download [N|name]"
+    assert_contains "TP-DL-01 help download user then folder" "$_out" "then user with default, then numbered previous folders"
+    assert_contains "TP-DL-01 help tilde folder" "$_out" "~/folder"
+
+    _fix="${CI_HOME}/remote-box"
+    mkdir -p "${_fix}"
+    printf 'ok\n' > "${_fix}/ok.txt"
+    _wd=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd.XXXXXX")
+
+    # TP-DL-02 non-interactive download extracts in cwd
+    _out=$(
+        cd "${_wd}" || exit 1
+        HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_DL}" /opt/app 2>&1
+    )
+    _ec=$?
+    assert_eq "TP-DL-02 download exit 0" 0 "$_ec"
+    assert_file_exists "TP-DL-02 extracted marker" "${_wd}/app/ok.txt"
+    assert_contains "TP-DL-02 success names host" "$_out" "${H_DL}"
+
+    # TP-DL-03 remembers folder for that dns
+    _mem="${CI_HOME}/.local/sshd-cli/download-folders"
+    assert_file_exists "TP-DL-03 memory file" "${_mem}"
+    _mc=$(cat "${_mem}")
+    assert_contains "TP-DL-03 memory dns" "$_mc" "${H_DL}"
+    assert_contains "TP-DL-03 memory path" "$_mc" "/opt/app"
+
+    # TP-DL-04 TTY numbered previous folder (empty user keeps default)
+    _wd2=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd2.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd2}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_DL}" <<'EOF'
+
+1
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-04 tty previous exit 0" 0 "$_ec"
+    assert_contains "TP-DL-04 lists previous path" "$_out" "/opt/app"
+    assert_file_exists "TP-DL-04 extracted from previous" "${_wd2}/app/ok.txt"
+
+    # TP-DL-05 TTY type a new folder path (non-number; empty user keeps default)
+    _wd3=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd3.XXXXXX")
+    _out=$(
+        cd "${_wd3}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="other" \
+            sh "${SCRIPT}" download "${H_DL}" <<'EOF'
+
+/var/data/other
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-05 tty new path exit 0" 0 "$_ec"
+    assert_file_exists "TP-DL-05 extracted other" "${_wd3}/other/ok.txt"
+    _mc=$(cat "${_mem}")
+    assert_contains "TP-DL-05 memory new path" "$_mc" "/var/data/other"
+
+    # TP-DL-06 missing folder fail-closed
+    _err=$(HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" sh "${SCRIPT}" download "${H_DL}" 2>&1 >/dev/null)
+    _ec=$?
+    assert_eq "TP-DL-06 missing folder exit 1" 1 "$_ec"
+    assert_contains "TP-DL-06 Next folder" "$_err" "download"
+
+    # TP-DL-07 refuse shell metacharacters
+    _err=$(HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" sh "${SCRIPT}" download "${H_DL}" '/opt/app;rm' 2>&1 >/dev/null)
+    _ec=$?
+    assert_eq "TP-DL-07 bad folder exit 1" 1 "$_ec"
+    assert_contains "TP-DL-07 not allowed" "$_err" "not allowed"
+
+    # TP-DL-08 JSON download one object
+    _wd4=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd4.XXXXXX")
+    _out=$(
+        cd "${_wd4}" || exit 1
+        HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" --json download "${H_DL}" /opt/app 2>/dev/null
+    )
+    _ec=$?
+    assert_eq "TP-DL-08 json download exit 0" 0 "$_ec"
+    assert_contains "TP-DL-08 json type" "$_out" '"type":"download"'
+    assert_contains "TP-DL-08 json dns" "$_out" "\"dns\":\"${H_DL}\""
+    assert_contains "TP-DL-08 json folder" "$_out" '"folder":"/opt/app"'
+    assert_contains "TP-DL-08 json user key" "$_out" '"user":'
+    assert_file_exists "TP-DL-08 json extracted" "${_wd4}/app/ok.txt"
+
+    # TP-DL-09 Host * is not a download/ssh row
+    _err=$(HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" sh "${SCRIPT}" ssh '*' 2>&1 >/dev/null)
+    _ec=$?
+    assert_eq "TP-DL-09 wildcard ssh exit 1" 1 "$_ec"
+    _out=$(HOME="${CI_HOME}" sh "${SCRIPT}" dns list 2>&1)
+    assert_not_contains "TP-DL-09 list has no asterisk row" "$_out" "*  "
+
+    # TP-DL-10 TTY download default user uses Host User (-l u1)
+    _wd5=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd5.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd5}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_SSH}" /opt/app <<'EOF'
+
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-10 tty default user exit 0" 0 "$_ec"
+    _log=$(cat "${_ssh_log}")
+    assert_contains "TP-DL-10 log -l u1" "$_log" "-l u1"
+    assert_contains "TP-DL-10 log alias" "$_log" "${H_SSH}"
+    assert_file_exists "TP-DL-10 extracted" "${_wd5}/app/ok.txt"
+    assert_contains "TP-DL-10 prompt user" "$_out" "user ["
+
+    # TP-DL-11 TTY download user override
+    _wd6=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd6.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd6}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_SSH}" /opt/app <<'EOF'
+otheruser
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-11 tty user override exit 0" 0 "$_ec"
+    _log=$(cat "${_ssh_log}")
+    assert_contains "TP-DL-11 log -l otheruser" "$_log" "-l otheruser"
+    assert_contains "TP-DL-11 log alias" "$_log" "${H_SSH}"
+    assert_file_exists "TP-DL-11 extracted" "${_wd6}/app/ok.txt"
+
+    # TP-DL-12 TTY invalid user fail-closed; Next names download
+    _err=$(
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" \
+            sh "${SCRIPT}" download "${H_SSH}" /opt/app 2>&1 >/dev/null <<'EOF'
+bad!user
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-12 bad user exit 1" 1 "$_ec"
+    assert_contains "TP-DL-12 not allowed" "$_err" "not allowed"
+    assert_contains "TP-DL-12 Next download" "$_err" "download"
+
+    # TP-DL-13 TTY "" omits -l
+    _wd7=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd7.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd7}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_SSH}" /opt/app <<'EOF'
+""
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-13 empty user token exit 0" 0 "$_ec"
+    _log=$(cat "${_ssh_log}")
+    assert_not_contains "TP-DL-13 log has no -l" "$_log" "-l "
+    assert_contains "TP-DL-13 log alias" "$_log" "${H_SSH}"
+    assert_file_exists "TP-DL-13 extracted" "${_wd7}/app/ok.txt"
+
+    # TP-DL-14 ~/folder is allowed; remote command expands "$HOME" (not a quoted ~)
+    _wd8=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd8.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd8}" || exit 1
+        HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_DL}" '~/box/app' 2>&1
+    )
+    _ec=$?
+    assert_eq "TP-DL-14 tilde folder exit 0" 0 "$_ec"
+    assert_file_exists "TP-DL-14 extracted" "${_wd8}/app/ok.txt"
+    _log=$(cat "${_ssh_log}")
+    assert_contains "TP-DL-14 remote uses HOME" "$_log" '"$HOME"'
+    assert_not_contains "TP-DL-14 remote not quoted tilde" "$_log" "'~/box/app'"
+    assert_not_contains "TP-DL-14 remote not this-login HOME" "$_log" "${CI_HOME}"
+    _mc=$(cat "${_mem}")
+    assert_contains "TP-DL-14 memory tilde path" "$_mc" "~/box/app"
+
+    # TP-DL-14 TTY walk (incident path): first-time prompt names ~/folder; read -r keeps ~
+    _wd9=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd9.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd9}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_TILDE}" <<'EOF'
+
+~/box/app
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-14 tty tilde exit 0" 0 "$_ec"
+    assert_contains "TP-DL-14 tty prompt names tilde" "$_out" "~/folder"
+    assert_file_exists "TP-DL-14 tty extracted" "${_wd9}/app/ok.txt"
+    _log=$(cat "${_ssh_log}")
+    assert_contains "TP-DL-14 tty remote uses HOME" "$_log" '"$HOME"'
+    assert_not_contains "TP-DL-14 tty remote not quoted tilde" "$_log" "'~/box/app'"
+    assert_not_contains "TP-DL-14 tty remote not this-login HOME" "$_log" "${CI_HOME}"
+
+    # TP-DL-15 ~ alone is still refused
+    _err=$(HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" sh "${SCRIPT}" download "${H_DL}" '~' 2>&1 >/dev/null)
+    _ec=$?
+    assert_eq "TP-DL-15 tilde-only exit 1" 1 "$_ec"
+    assert_contains "TP-DL-15 not allowed" "$_err" "not allowed"
+    assert_contains "TP-DL-15 Next download" "$_err" "download"
+
+    # TP-DL-16 ~user/path is refused (only ~/folder is the home prefix)
+    _err=$(HOME="${CI_HOME}" SSHD_CLI_SSH="${_fake_ssh}" sh "${SCRIPT}" download "${H_DL}" '~other/box' 2>&1 >/dev/null)
+    _ec=$?
+    assert_eq "TP-DL-16 tilde-user exit 1" 1 "$_ec"
+    assert_contains "TP-DL-16 not allowed" "$_err" "not allowed"
+    assert_contains "TP-DL-16 Next download" "$_err" "download"
+
+    # TP-DL-17 TTY out-of-range folder number warns and redisplays; then pick 1
+    _wd10=$(mktemp -d "${TMPDIR:-/tmp}/dl-wd10.XXXXXX")
+    : > "${_ssh_log}"
+    _out=$(
+        cd "${_wd10}" || exit 1
+        HOME="${CI_HOME}" INTERACTIVE=1 SSHD_CLI_SSH="${_fake_ssh}" SSHD_CLI_SSH_LOG="${_ssh_log}" \
+            SSHD_CLI_TAR_FIXTURE="${_fix}" SSHD_CLI_TAR_BASE="app" \
+            sh "${SCRIPT}" download "${H_DL}" 2>&1 <<'EOF'
+
+99
+1
+EOF
+    )
+    _ec=$?
+    assert_eq "TP-DL-17 out-of-range then pick 1 exit 0" 0 "$_ec"
+    assert_contains "TP-DL-17 unknown folder named" "$_out" "Unknown folder choice '99'"
+    _n=$(t_count_substr "$_out" "Previous folders for")
+    assert_eq "TP-DL-17 redisplays folder list" "2" "$_n"
+    assert_file_exists "TP-DL-17 extracted after retry" "${_wd10}/app/ok.txt"
+
+
+    rm -rf "${_wd}" "${_wd2}" "${_wd3}" "${_wd4}" "${_wd5}" "${_wd6}" "${_wd7}" "${_wd8}" "${_wd9}" "${_wd10}" "${_fix}"
+
+    ci_cleanup_env
+}

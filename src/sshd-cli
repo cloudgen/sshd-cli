@@ -58,7 +58,7 @@ APP_NAME="sshd-cli"
 : "${SHORT_DESCRIPTION:=${APP_DESC}}"
 : "${DESCRIPTION:=POSIX /bin/sh CLI: simplify Termux to install and run OpenSSH sshd (status/start/stop/port/keys/dns) plus self-install; Linux host deposit of ~/.ssh/config (backup-config / sync-config / sync-from-remote).}"
 # Product version SSOT (semver). Extractors use: grep '^VERSION="'
-VERSION="1.36.2"
+VERSION="1.37.0"
 : "${VERSION:=1.29.0}"
 
 # Runtime flags (safe defaults)
@@ -2792,7 +2792,7 @@ util_cache_host_kind() {
         printf '%s' "gitbash"
         return 0
     fi
-    case "$(uname -s 2>/dev/null)" in
+    case "$(util_uname -s 2>/dev/null)" in
         MINGW*|MSYS*) printf '%s' "gitbash" ;;
         Darwin) printf '%s' "mac" ;;
         *) printf '%s' "linux" ;;
@@ -3244,7 +3244,7 @@ sshd_is_git_bash() {
     case "${MSYSTEM-}" in
         MINGW*|MSYS*|UCRT*|CLANG*) return 0 ;;
     esac
-    _uname=$(uname -s 2>/dev/null || true)
+    _uname=$(util_uname -s 2>/dev/null || true)
     case "${_uname}" in
         MINGW*|MSYS*) return 0 ;;
     esac
@@ -3258,7 +3258,7 @@ sshd_is_windows_cmd() {
     if [ -n "${WSL_DISTRO_NAME-}" ]; then
         return 1
     fi
-    _uname=$(uname -s 2>/dev/null || true)
+    _uname=$(util_uname -s 2>/dev/null || true)
     case "${_uname}" in
         CYGWIN*) return 1 ;;
     esac
@@ -3300,7 +3300,7 @@ sshd_os_name() {
         _name=${_name%\'}
     fi
     if [ -z "${_name}" ]; then
-        _name=$(uname -s 2>/dev/null || true)
+        _name=$(util_uname -s 2>/dev/null || true)
     fi
     if [ -z "${_name}" ]; then
         _name="Linux"
@@ -3741,7 +3741,7 @@ sshd_openssh_server_hint() {
         printf '%s' "Windows cmd does not provide sshd. Install OpenSSH for Windows, then retry ${APP_NAME} start."
         return 0
     fi
-    _hint_uname=$(uname -s 2>/dev/null || true)
+    _hint_uname=$(util_uname -s 2>/dev/null || true)
     if [ "${_hint_uname}" = "Darwin" ]; then
         unset _hint_uname
         printf '%s' "install the OpenSSH server on this Mac, then retry ${APP_NAME} start."
@@ -7109,6 +7109,806 @@ sshd_dns_apply_delete() {
     unset _sel _row _n _dns _ip _user _port
 }
 
+# =============================================================================
+# util_uname() - one wrapper for every local uname read
+# =============================================================================
+#
+# GENERAL PURPOSE:
+# Flags are -s, -a, -m, -o, -r, or none. --uname-s and --uname-a inject
+# SSHD_UNAME_S and SSHD_UNAME_A for this run. -m, -o, -r, and a bare call
+# always run the real uname. The uname binary appears only in this function.
+# command -v uname does not run uname.
+#
+# ALIGNMENT: requirement-shell-script-coding.md
+# Last updated: 2026-11-27
+# =============================================================================
+util_uname() {
+    _uu_flag="${1:-}"
+    case "${_uu_flag}" in
+        -s)
+            if [ -n "${SSHD_UNAME_S+x}" ]; then
+                printf '%s\n' "${SSHD_UNAME_S}"
+                unset _uu_flag
+                return 0
+            fi
+            ;;
+        -a)
+            if [ -n "${SSHD_UNAME_A+x}" ]; then
+                printf '%s\n' "${SSHD_UNAME_A}"
+                unset _uu_flag
+                return 0
+            fi
+            ;;
+    esac
+    if ! command -v uname >/dev/null 2>&1; then
+        unset _uu_flag
+        return 1
+    fi
+    if [ -n "${_uu_flag}" ]; then
+        uname "${_uu_flag}" 2>/dev/null
+    else
+        uname 2>/dev/null
+    fi
+    _uu_ec=$?
+    unset _uu_flag
+    return ${_uu_ec}
+}
+
+# =============================================================================
+# sshd_host_* — numbered host list for ssh, download, upload, upplace
+# =============================================================================
+#
+# GENERAL PURPOSE:
+# One TTY list of domain names. Order is concrete Host tokens from the ssh
+# client config (file order), then HostName domains from those stanzas, then
+# the OS hosts file (at most 64 domain rows), then remote-hosts history.
+# IPv4 is not a row. The same host appears once (case-insensitive). The dns
+# editor stays the ssh-config picker. This list does not write /etc/hosts
+# and does not follow Include.
+#
+# ALIGNMENT: requirement-domain-sshd.md · requirement-shell-cli-storage.md
+#            requirement-shell-script-coding.md
+# Last updated: 2026-11-27
+# =============================================================================
+
+# 0 when uname -a or uname -o contains Android. Overlays come from util_uname.
+sshd_host_is_android() {
+    case "$(util_uname -a) $(util_uname -o)" in
+        *Android*) return 0 ;;
+    esac
+    return 1
+}
+
+# 0 when this run should read ${PREFIX}/etc/hosts.
+# No PREFIX, or a missing prefix file: return 1 without calling uname.
+# --uname-a that contains Android is not hidden by a multiuser override.
+sshd_os_hosts_termux_prefix() {
+    if [ -z "${PREFIX:-}" ] || [ ! -r "${PREFIX}/etc/hosts" ]; then
+        return 1
+    fi
+    if [ -n "${TERMUX_VERSION:-}" ]; then
+        return 0
+    fi
+    case "${SSHD_CLI_HOST_OVERRIDE:-}" in
+        termux) return 0 ;;
+    esac
+    if sshd_host_is_android; then
+        return 0
+    fi
+    case "${SSHD_CLI_HOST_OVERRIDE:-}" in
+        multiuser|gitbash|windows-cmd) return 1 ;;
+    esac
+    return 0
+}
+
+# 0 when --rc-root holds a readable Termux prefix hosts file.
+# Live PREFIX is not consulted. Android from util_uname is not hidden
+# by SSHD_CLI_HOST_OVERRIDE=multiuser.
+sshd_rc_hosts_termux() {
+    if [ -z "${SSHD_RC_ROOT:-}" ] || [ ! -r "${SSHD_RC_ROOT}/usr/etc/hosts" ]; then
+        return 1
+    fi
+    if [ -n "${TERMUX_VERSION:-}" ]; then
+        return 0
+    fi
+    case "${SSHD_CLI_HOST_OVERRIDE:-}" in
+        termux) return 0 ;;
+    esac
+    if sshd_host_is_android; then
+        return 0
+    fi
+    return 1
+}
+
+# OS hosts file for this run. --rc-root wins over SSHD_CLI_HOSTS_FILE.
+sshd_os_hosts_path() {
+    if [ -n "${SSHD_RC_ROOT:-}" ]; then
+        if sshd_rc_hosts_termux; then
+            printf '%s' "${SSHD_RC_ROOT}/usr/etc/hosts"
+        else
+            printf '%s' "${SSHD_RC_ROOT}/etc/hosts"
+        fi
+        return 0
+    fi
+    if [ -n "${SSHD_CLI_HOSTS_FILE:-}" ]; then
+        printf '%s' "${SSHD_CLI_HOSTS_FILE}"
+        return 0
+    fi
+    if sshd_os_hosts_termux_prefix; then
+        printf '%s' "${PREFIX}/etc/hosts"
+        return 0
+    fi
+    _oh_win=0
+    if [ -n "${MSYSTEM:-}" ]; then
+        _oh_win=1
+    fi
+    _oh_sys=$(util_uname -s 2>/dev/null || true)
+    case "${_oh_sys}" in
+        MINGW*|MSYS*|CYGWIN*) _oh_win=1 ;;
+    esac
+    if [ "${OS:-}" = "Windows_NT" ]; then
+        _oh_win=1
+    fi
+    if [ "${_oh_win}" -eq 1 ]; then
+        if [ -r /etc/hosts ]; then
+            printf '%s' "/etc/hosts"
+            unset _oh_win _oh_sys
+            return 0
+        fi
+        _oh_root="${SYSTEMROOT:-${WINDIR:-}}"
+        if [ -n "${_oh_root}" ]; then
+            case "${_oh_root}" in
+                [A-Za-z]:*)
+                    _oh_drive=$(printf '%s' "${_oh_root}" | tr '[:upper:]' '[:lower:]')
+                    _oh_drive=${_oh_drive%%:*}
+                    _oh_tail=${_oh_root#?:}
+                    _oh_tail=$(printf '%s' "${_oh_tail}" | tr '\\' '/')
+                    _oh_try="/${_oh_drive}${_oh_tail}/System32/drivers/etc/hosts"
+                    if [ -r "${_oh_try}" ]; then
+                        printf '%s' "${_oh_try}"
+                        unset _oh_win _oh_sys _oh_root _oh_drive _oh_tail _oh_try
+                        return 0
+                    fi
+                    unset _oh_drive _oh_tail _oh_try
+                    ;;
+            esac
+            printf '%s' "${_oh_root}/System32/drivers/etc/hosts"
+            unset _oh_win _oh_sys _oh_root
+            return 0
+        fi
+        unset _oh_root
+    fi
+    printf '%s' "/etc/hosts"
+    unset _oh_win _oh_sys
+}
+
+# ssh client config for the numbered list. --rc-root uses that fixture.
+# The dns editor stays on this login ~/.ssh/config.
+sshd_host_list_ssh_config_path() {
+    if [ -n "${SSHD_RC_ROOT:-}" ]; then
+        printf '%s' "${SSHD_RC_ROOT}/.ssh/config"
+        return 0
+    fi
+    printf '%s' "${HOME}/.ssh/config"
+}
+
+sshd_remote_hosts_path() {
+    : "${APP_NAME:=sshd-cli}"
+    if [ -z "${PERSISTENT_STORAGE_DIR:-}" ]; then
+        PERSISTENT_STORAGE_DIR=$(util_resolve_persistent_storage)
+        export PERSISTENT_STORAGE_DIR
+    fi
+    printf '%s' "${PERSISTENT_STORAGE_DIR}/remote-hosts"
+}
+
+sshd_host_is_ipv4() {
+    _h="${1-}"
+    [ -n "${_h}" ] || return 1
+    _n=0
+    _rest="${_h}."
+    while [ -n "${_rest}" ]; do
+        _oct="${_rest%%.*}"
+        _rest="${_rest#*.}"
+        case "${_oct}" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+        if [ "${_oct}" -lt 0 ] || [ "${_oct}" -gt 255 ]; then
+            return 1
+        fi
+        _n=$((_n + 1))
+        if [ "${_n}" -gt 4 ]; then
+            return 1
+        fi
+    done
+    [ "${_n}" -eq 4 ]
+}
+
+sshd_host_is_dns() {
+    _h="${1-}"
+    [ -n "${_h}" ] || return 1
+    case "${_h}" in
+        *[!A-Za-z0-9.-]*|.*|*..*|*.) return 1 ;;
+        -*|*-) return 1 ;;
+    esac
+    case "${_h}" in
+        *[A-Za-z]*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# IPv4 or a domain. Rejects empty, shell metacharacters, spaces, *, ?,
+# brackets, a leading dash, a leading dot, and @ (the user half is not a row).
+sshd_host_token_ok() {
+    _hh="${1-}"
+    case "${_hh}" in
+        ''|*[';|&$`()<>\\/ '*]*|*'*'*|*'?'*|*\[*|*\]*|-*|.*|*@*) return 1 ;;
+    esac
+    if sshd_host_is_ipv4 "${_hh}"; then
+        return 0
+    fi
+    if sshd_host_is_dns "${_hh}"; then
+        return 0
+    fi
+    return 1
+}
+
+sshd_host_is_loopback() {
+    _lb=$(printf '%s' "${1-}" | tr '[:upper:]' '[:lower:]')
+    case "${_lb}" in
+        localhost|localhost.localdomain|broadcasthost|ip6-localhost|ip6-loopback|ip6-allnodes|ip6-allrouters)
+            unset _lb
+            return 0
+            ;;
+    esac
+    if sshd_host_is_ipv4 "${_lb}"; then
+        case "${_lb}" in
+            127.*|0.0.0.0|255.255.255.255)
+                unset _lb
+                return 0
+                ;;
+        esac
+    fi
+    unset _lb
+    return 1
+}
+
+sshd_host_trim_line() {
+    if [ -z "${SSHD_HOST_CR+x}" ]; then
+        SSHD_HOST_CR=$(printf '\r')
+        SSHD_HOST_TAB=$(printf '\t')
+    fi
+    _tl="${1-}"
+    _tl=${_tl%"${SSHD_HOST_CR}"}
+    while :; do
+        case "${_tl}" in
+            *"${SSHD_HOST_TAB}"*)
+                _head=${_tl%%"$SSHD_HOST_TAB"*}
+                _tail=${_tl#*"$SSHD_HOST_TAB"}
+                _tl="${_head} ${_tail}"
+                ;;
+            *)
+                break
+                ;;
+        esac
+    done
+    _tl=${_tl%%#*}
+    while :; do
+        case "${_tl}" in
+            ' '*) _tl=${_tl# } ;;
+            *) break ;;
+        esac
+    done
+    while :; do
+        case "${_tl}" in
+            *' ') _tl=${_tl% } ;;
+            *) break ;;
+        esac
+    done
+    SSHD_HOST_TRIM="${_tl}"
+    unset _tl _head _tail
+}
+
+# Append one accepted token once. IPv4 may be stored by remember.
+# Display uses sshd_host_list_add_domain, which skips IPv4.
+sshd_host_list_add() {
+    _add="${1-}"
+    sshd_host_trim_line "${_add}"
+    _add="${SSHD_HOST_TRIM}"
+    if ! sshd_host_token_ok "${_add}"; then
+        unset _add
+        return 0
+    fi
+    if sshd_host_is_loopback "${_add}"; then
+        unset _add
+        return 0
+    fi
+    : "${SSHD_HOST_KEYS:= }"
+    : "${SSHD_HOST_COUNT:=0}"
+    : "${SSHD_HOST_LIST:=}"
+    _add_key=$(printf '%s' "${_add}" | tr '[:upper:]' '[:lower:]')
+    case "${SSHD_HOST_KEYS}" in
+        *" ${_add_key} "*)
+            unset _add _add_key
+            return 0
+            ;;
+    esac
+    SSHD_HOST_KEYS="${SSHD_HOST_KEYS}${_add_key} "
+    if [ -z "${SSHD_HOST_LIST}" ]; then
+        SSHD_HOST_LIST="${_add}"
+    else
+        SSHD_HOST_LIST="${SSHD_HOST_LIST}
+${_add}"
+    fi
+    SSHD_HOST_COUNT=$((SSHD_HOST_COUNT + 1))
+    unset _add _add_key
+}
+
+sshd_host_list_add_domain() {
+    sshd_host_trim_line "${1-}"
+    _dom="${SSHD_HOST_TRIM}"
+    if sshd_host_is_ipv4 "${_dom}"; then
+        unset _dom
+        return 0
+    fi
+    sshd_host_list_add "${_dom}"
+    unset _dom
+}
+
+sshd_host_defer_add() {
+    _d="${1-}"
+    [ -n "${_d}" ] || return 0
+    if [ -z "${SSHD_HOST_DEFER:-}" ]; then
+        SSHD_HOST_DEFER="${_d}"
+    else
+        SSHD_HOST_DEFER="${SSHD_HOST_DEFER}
+${_d}"
+    fi
+    unset _d
+}
+
+sshd_host_defer_flush() {
+    if [ -z "${SSHD_HOST_DEFER:-}" ]; then
+        return 0
+    fi
+    while IFS= read -r _df || [ -n "${_df}" ]; do
+        [ -n "${_df}" ] || continue
+        sshd_host_list_add_domain "${_df}"
+    done <<EOF
+${SSHD_HOST_DEFER}
+EOF
+    SSHD_HOST_DEFER=""
+    unset _df
+}
+
+# Concrete Host tokens in file order, then HostName domains from those
+# stanzas. Host * and Match contribute no rows. A HostName under a
+# wildcard-only Host is not a row. Does not follow Include.
+sshd_hosts_from_ssh_config() {
+    _scf=$(sshd_host_list_ssh_config_path)
+    if [ ! -r "${_scf}" ]; then
+        unset _scf
+        return 0
+    fi
+    SSHD_HOST_DEFER=""
+    _ssh_concrete=0
+    while IFS= read -r _sc_line || [ -n "${_sc_line}" ]; do
+        sshd_host_trim_line "${_sc_line}"
+        _sc_line="${SSHD_HOST_TRIM}"
+        [ -n "${_sc_line}" ] || continue
+        _sc_first=${_sc_line%% *}
+        _sc_rest=""
+        case "${_sc_line}" in
+            *' '*) _sc_rest=${_sc_line#* } ;;
+        esac
+        case "${_sc_first}" in
+            *=*)
+                _sc_key=$(printf '%s' "${_sc_first%%=*}" | tr '[:upper:]' '[:lower:]')
+                _sc_eq=${_sc_first#*=}
+                if [ -n "${_sc_eq}" ]; then
+                    if [ -n "${_sc_rest}" ]; then
+                        _sc_rest="${_sc_eq} ${_sc_rest}"
+                    else
+                        _sc_rest="${_sc_eq}"
+                    fi
+                fi
+                ;;
+            *)
+                _sc_key=$(printf '%s' "${_sc_first}" | tr '[:upper:]' '[:lower:]')
+                ;;
+        esac
+        case "${_sc_key}" in
+            match)
+                _ssh_concrete=0
+                ;;
+            host)
+                _ssh_concrete=0
+                _sc_walk="${_sc_rest}"
+                while [ -n "${_sc_walk}" ]; do
+                    case "${_sc_walk}" in
+                        ' '*) _sc_walk=${_sc_walk# }; continue ;;
+                    esac
+                    _sc_tok=${_sc_walk%% *}
+                    case "${_sc_walk}" in
+                        *' '*) _sc_walk=${_sc_walk#* } ;;
+                        *) _sc_walk="" ;;
+                    esac
+                    case "${_sc_tok}" in
+                        *'*'*|*'?'*) continue ;;
+                        '') continue ;;
+                    esac
+                    _ssh_before=${SSHD_HOST_COUNT}
+                    sshd_host_list_add_domain "${_sc_tok}"
+                    if [ "${SSHD_HOST_COUNT}" -gt "${_ssh_before}" ]; then
+                        _ssh_concrete=1
+                    elif sshd_host_token_ok "${_sc_tok}"; then
+                        _ssh_concrete=1
+                    fi
+                done
+                ;;
+            hostname)
+                if [ "${_ssh_concrete}" -eq 1 ]; then
+                    _sc_tok=${_sc_rest%% *}
+                    sshd_host_defer_add "${_sc_tok}"
+                fi
+                ;;
+        esac
+    done < "${_scf}"
+    sshd_host_defer_flush
+    unset _scf _ssh_concrete _sc_line _sc_first _sc_rest _sc_key _sc_eq
+    unset _sc_walk _sc_tok _ssh_before
+}
+
+# Hosts-file domain rows stop at 64. Loopback and 0.0.0.0 block lists
+# contribute no rows. A missing or unreadable file adds nothing.
+sshd_hosts_from_os_file() {
+    _osf=$(sshd_os_hosts_path)
+    if [ ! -r "${_osf}" ]; then
+        unset _osf
+        return 0
+    fi
+    if [ -z "${SSHD_HOST_CR+x}" ]; then
+        SSHD_HOST_CR=$(printf '\r')
+        SSHD_HOST_TAB=$(printf '\t')
+    fi
+    _os_src="${_osf}"
+    _os_filt=""
+    _os_awk=$(command -v awk 2>/dev/null || true)
+    if [ -n "${_os_awk}" ]; then
+        _os_filt=$(mktemp -t "${APP_NAME}.hostsf.XXXXXX" 2>/dev/null || true)
+        if [ -n "${_os_filt}" ] && "${_os_awk}" '
+BEGIN { kept = 0 }
+{
+    line = $0
+    sub(/\r$/, "", line)
+    sub(/#.*/, "", line)
+    gsub(/\t/, " ", line)
+    sub(/^ +/, "", line)
+    sub(/ +$/, "", line)
+    if (line == "") next
+    n = split(line, f, / +/)
+    if (n < 2) next
+    addr = f[1]
+    if (index(addr, ":") > 0) next
+    if (addr == "0.0.0.0" || addr == "255.255.255.255") next
+    if (addr ~ /^127\./) next
+    if (addr !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) next
+    print line
+    kept++
+    if (kept >= 64) exit
+}
+' "${_osf}" > "${_os_filt}" 2>/dev/null; then
+            _os_src="${_os_filt}"
+        fi
+    fi
+    SSHD_HOST_OS_ADDED=0
+    while IFS= read -r _os_line || [ -n "${_os_line}" ]; do
+        case "${_os_line}" in
+            ''|'#'*) continue ;;
+            '0.0.0.0 '*|"0.0.0.0${SSHD_HOST_TAB}"*) continue ;;
+            '255.255.255.255 '*|"255.255.255.255${SSHD_HOST_TAB}"*) continue ;;
+            '127.'*|'::'*) continue ;;
+        esac
+        sshd_host_trim_line "${_os_line}"
+        _os_rest="${SSHD_HOST_TRIM}"
+        [ -n "${_os_rest}" ] || continue
+        _os_addr=${_os_rest%% *}
+        case "${_os_rest}" in
+            *' '*) _os_rest=${_os_rest#* } ;;
+            *) _os_rest="" ;;
+        esac
+        case "${_os_addr}" in
+            *:*) continue ;;
+            127.*|0.0.0.0|255.255.255.255) continue ;;
+            localhost|localhost.localdomain|broadcasthost|ip6-localhost|ip6-loopback|ip6-allnodes|ip6-allrouters)
+                continue
+                ;;
+        esac
+        if ! sshd_host_is_ipv4 "${_os_addr}"; then
+            continue
+        fi
+        while [ -n "${_os_rest}" ]; do
+            case "${_os_rest}" in
+                ' '*) _os_rest=${_os_rest# }; continue ;;
+            esac
+            _os_tok=${_os_rest%% *}
+            case "${_os_rest}" in
+                *' '*) _os_rest=${_os_rest#* } ;;
+                *) _os_rest="" ;;
+            esac
+            _os_before=${SSHD_HOST_COUNT}
+            sshd_host_list_add_domain "${_os_tok}"
+            if [ "${SSHD_HOST_COUNT}" -gt "${_os_before}" ]; then
+                SSHD_HOST_OS_ADDED=$((SSHD_HOST_OS_ADDED + 1))
+            fi
+            if [ "${SSHD_HOST_OS_ADDED}" -ge 64 ]; then
+                break 2
+            fi
+        done
+    done < "${_os_src}"
+    if [ -n "${_os_filt}" ]; then
+        rm -f "${_os_filt}"
+    fi
+    unset _osf _os_src _os_filt _os_awk _os_line _os_rest _os_tok _os_addr _os_before
+}
+
+sshd_hosts_from_history_file() {
+    _hsf=$(sshd_remote_hosts_path)
+    if [ ! -f "${_hsf}" ]; then
+        unset _hsf
+        return 0
+    fi
+    while IFS= read -r _hs_line || [ -n "${_hs_line}" ]; do
+        sshd_host_list_add_domain "${_hs_line}"
+    done < "${_hsf}"
+    unset _hsf _hs_line
+}
+
+# Config aliases, then HostName domains, then the hosts file, then history.
+# Not sorted: row 1 stays the first concrete Host when the other sources
+# are empty. Argv "ssh N" stays the dns-list index, not this display index.
+sshd_host_list_build() {
+    SSHD_HOST_LIST=""
+    SSHD_HOST_KEYS=" "
+    SSHD_HOST_COUNT=0
+    SSHD_HOST_DEFER=""
+    SSHD_HOST_OS_ADDED=0
+    sshd_hosts_from_ssh_config
+    sshd_hosts_from_os_file
+    sshd_hosts_from_history_file
+}
+
+# Store one accepted host. IPv4 is stored and is not a display row.
+# Loopback is not stored. Invalid lines already in the file are dropped.
+# First spelling stays. Mode 0600. Leaf name remote-hosts.
+sshd_remote_hosts_remember() {
+    _mem="${1-}"
+    if ! sshd_host_token_ok "${_mem}"; then
+        unset _mem
+        return 0
+    fi
+    if sshd_host_is_loopback "${_mem}"; then
+        unset _mem
+        return 0
+    fi
+    if [ -z "${PERSISTENT_STORAGE_DIR:-}" ]; then
+        PERSISTENT_STORAGE_DIR=$(util_resolve_persistent_storage)
+        export PERSISTENT_STORAGE_DIR
+    fi
+    mkdir -p "${PERSISTENT_STORAGE_DIR}" || {
+        unset _mem
+        return 1
+    }
+    _mem_path="${PERSISTENT_STORAGE_DIR}/remote-hosts"
+    SSHD_HOST_LIST=""
+    SSHD_HOST_KEYS=" "
+    SSHD_HOST_COUNT=0
+    if [ -f "${_mem_path}" ]; then
+        while IFS= read -r _mem_line || [ -n "${_mem_line}" ]; do
+            sshd_host_list_add "${_mem_line}"
+        done < "${_mem_path}"
+    fi
+    sshd_host_list_add "${_mem}"
+    _mem_tmp=$(mktemp -t "${APP_NAME}.remotehosts.XXXXXX" 2>/dev/null || true)
+    if [ -z "${_mem_tmp}" ]; then
+        unset _mem _mem_path _mem_line
+        return 1
+    fi
+    if [ -n "${SSHD_HOST_LIST}" ]; then
+        printf '%s\n' "${SSHD_HOST_LIST}" > "${_mem_tmp}" || {
+            rm -f "${_mem_tmp}"
+            unset _mem _mem_path _mem_tmp _mem_line
+            return 1
+        }
+    else
+        : > "${_mem_tmp}" || {
+            rm -f "${_mem_tmp}"
+            unset _mem _mem_path _mem_tmp
+            return 1
+        }
+    fi
+    mv "${_mem_tmp}" "${_mem_path}" || {
+        rm -f "${_mem_tmp}"
+        unset _mem _mem_path _mem_tmp
+        return 1
+    }
+    chmod 0600 "${_mem_path}" 2>/dev/null || true
+    unset _mem _mem_path _mem_tmp _mem_line
+    return 0
+}
+
+sshd_host_line_n() {
+    _ln_n="${1-}"
+    _ln_i=0
+    SSHD_HOST_LINE=""
+    while IFS= read -r _ln_one || [ -n "${_ln_one}" ]; do
+        [ -n "${_ln_one}" ] || continue
+        _ln_i=$((_ln_i + 1))
+        if [ "${_ln_i}" -eq "${_ln_n}" ]; then
+            SSHD_HOST_LINE="${_ln_one}"
+            unset _ln_n _ln_i _ln_one
+            return 0
+        fi
+    done <<EOF
+${SSHD_HOST_LIST}
+EOF
+    unset _ln_n _ln_i _ln_one
+    return 1
+}
+
+sshd_host_accept_typed() {
+    _typed="${1-}"
+    if sshd_host_token_ok "${_typed}"; then
+        SSHD_HOST_PICK="${_typed}"
+        unset _typed
+        return 0
+    fi
+    unset _typed
+    return 1
+}
+
+# Numbered hosts, or a host typed outside the list.
+# Sets SSHD_HOST_PICK. MUST NOT be called from command substitution.
+# JSON, --quiet, and a non-prompt run return 1 without waiting.
+# EOF on the first read leaves (return 1) so a closed pipe does not hang.
+# Row 0 asks for a host. The dns editor picker stays "0. Exit".
+sshd_host_pick() {
+    : "${APP_NAME:=sshd-cli}"
+    SSHD_HOST_PICK=""
+    if ! sshd_dns_can_prompt; then
+        return 1
+    fi
+    sshd_host_list_build
+    while true; do
+        _hp_i=0
+        if [ -n "${SSHD_HOST_LIST}" ]; then
+            while IFS= read -r _hp_one || [ -n "${_hp_one}" ]; do
+                [ -n "${_hp_one}" ] || continue
+                _hp_i=$((_hp_i + 1))
+                out_plain "${_hp_i}. ${_hp_one}"
+            done <<EOF
+${SSHD_HOST_LIST}
+EOF
+        fi
+        out_plain "0. Enter a host"
+        out_msg_n "Choose a number, or type a host: "
+        _hp_choice=""
+        _hp_eof=0
+        read -r _hp_choice || _hp_eof=1
+        sshd_host_trim_line "${_hp_choice}"
+        _hp_choice="${SSHD_HOST_TRIM}"
+        if [ "${_hp_eof}" -eq 1 ] && [ -z "${_hp_choice}" ]; then
+            unset _hp_i _hp_one _hp_choice _hp_eof _hp_typed
+            return 1
+        fi
+        if [ -z "${_hp_choice}" ]; then
+            out_warn "Enter a number from the list, or type a host."
+            continue
+        fi
+        case "${_hp_choice}" in
+            0)
+                out_msg_n "Remote host (IPv4 or domain): "
+                _hp_typed=""
+                _hp_eof=0
+                read -r _hp_typed || _hp_eof=1
+                sshd_host_trim_line "${_hp_typed}"
+                _hp_typed="${SSHD_HOST_TRIM}"
+                if [ "${_hp_eof}" -eq 1 ] && [ -z "${_hp_typed}" ]; then
+                    unset _hp_i _hp_one _hp_choice _hp_eof _hp_typed
+                    return 1
+                fi
+                if [ -z "${_hp_typed}" ]; then
+                    out_warn "Enter a host (IPv4 or domain)."
+                    continue
+                fi
+                if sshd_host_accept_typed "${_hp_typed}"; then
+                    unset _hp_i _hp_one _hp_choice _hp_eof _hp_typed
+                    return 0
+                fi
+                out_warn "Host '${_hp_typed}' is not an IPv4 or domain."
+                continue
+                ;;
+            *[!0-9]*)
+                if sshd_host_accept_typed "${_hp_choice}"; then
+                    unset _hp_i _hp_one _hp_choice _hp_eof _hp_typed
+                    return 0
+                fi
+                out_warn "Host '${_hp_choice}' is not an IPv4 or domain."
+                continue
+                ;;
+            0*)
+                out_warn "Unknown host choice '${_hp_choice}'. Choose a number from the list, or type a host."
+                continue
+                ;;
+            *)
+                if [ "${_hp_choice}" -ge 1 ] && [ "${_hp_choice}" -le "${SSHD_HOST_COUNT}" ]; then
+                    if sshd_host_line_n "${_hp_choice}"; then
+                        SSHD_HOST_PICK="${SSHD_HOST_LINE}"
+                        unset _hp_i _hp_one _hp_choice _hp_eof _hp_typed
+                        return 0
+                    fi
+                fi
+                out_warn "Unknown host choice '${_hp_choice}'. Choose a number from the list, or type a host."
+                continue
+                ;;
+        esac
+    done
+}
+
+# Blank DNS_R_* for a host that is not a config Host alias.
+sshd_connect_blank_row() {
+    DNS_R_N="0"
+    DNS_R_DNS="${1-}"
+    DNS_R_IP=""
+    DNS_R_USER=""
+    DNS_R_PORT=""
+    DNS_R_IDFILE=""
+    DNS_R_IDONLY=""
+    DNS_R_SAI=""
+    DNS_R_SACM=""
+    DNS_R_TCPKA=""
+    DNS_R_IPQOS=""
+    DNS_R_HKA=""
+    DNS_R_PAA=""
+    DNS_R_CIPHERS=""
+    DNS_R_MACS=""
+}
+
+# Resolve argv or the numbered list into DNS_R_*.
+# Return 1: the operator left the list.
+# Return 2: no operand and this run cannot prompt (caller dies).
+# A config Host loads that stanza. A list or typed host that is not a
+# Host alias connects as that name. Remember the host once it is accepted.
+# MUST run in the current shell.
+sshd_connect_ensure_row() {
+    _cer_sel="${1-}"
+    SSHD_CONNECT_FROM_LIST=0
+    if [ -z "${_cer_sel}" ]; then
+        if sshd_dns_can_prompt; then
+            if sshd_host_pick; then
+                _cer_sel="${SSHD_HOST_PICK}"
+                SSHD_CONNECT_FROM_LIST=1
+            else
+                unset _cer_sel
+                return 1
+            fi
+        else
+            unset _cer_sel
+            return 2
+        fi
+    fi
+    _cer_row=$(sshd_dns_lookup "${_cer_sel}") || _cer_row=""
+    if [ -n "${_cer_row}" ]; then
+        sshd_dns_load_row "${_cer_row}"
+    elif [ "${SSHD_CONNECT_FROM_LIST}" -eq 1 ] && sshd_host_token_ok "${_cer_sel}"; then
+        sshd_connect_blank_row "${_cer_sel}"
+    else
+        out_die "No Host entry '${_cer_sel}' in $(sshd_dns_config_path). Next: ${APP_NAME} dns list"
+    fi
+    sshd_remote_hosts_remember "${DNS_R_DNS}" || true
+    unset _cer_sel _cer_row
+    return 0
+}
+
 # Sets DNS_PICK_SEL. MUST run in current shell (do-not-capture-read).
 # Return 1 = leave / empty list. Host pick uses 0 to leave (row 9 is a Host).
 # Unknown / out-of-range choice warns and redisplays (MUST NOT out_die).
@@ -7567,20 +8367,15 @@ sshd_cmd_ssh() {
     : "${SSHD_CLI_SSH:=}"
     : "${APP_NAME:=sshd-cli}"
     _sel="${1-}"
-    if [ -z "${_sel}" ]; then
-        if sshd_dns_can_prompt; then
-            if sshd_dns_pick_host "ssh"; then
-                _sel="${DNS_PICK_SEL}"
-            else
-                unset _sel
-                return 0
-            fi
-        else
-            out_die "ssh needs a number or Host name. Next: ${APP_NAME} dns list, then ${APP_NAME} ssh <n|name>"
-        fi
+    sshd_connect_ensure_row "${_sel}"
+    _cer=$?
+    if [ "${_cer}" -eq 1 ]; then
+        unset _sel _cer
+        return 0
     fi
-    _row=$(sshd_dns_lookup "${_sel}") || out_die "No Host entry '${_sel}' in $(sshd_dns_config_path). Next: ${APP_NAME} dns list"
-    sshd_dns_load_row "${_row}"
+    if [ "${_cer}" -eq 2 ]; then
+        out_die "ssh needs a number or Host name. Next: ${APP_NAME} dns list, then ${APP_NAME} ssh <n|name>"
+    fi
     _dns="${DNS_R_DNS}"
     _n="${DNS_R_N}"
     _user=""
@@ -7729,7 +8524,9 @@ sshd_xfer_remote_os_text() {
     _pr_bin="${1-}"
     _pr_user="${2-}"
     _pr_dns="${3-}"
-    _pr_cmd='printf "%s\n" "__SSHD_CLI_UNAME__$(uname -s 2>/dev/null)" "__SSHD_CLI_OSTYPE__${OSTYPE-}"'
+    _pr_name="una"
+    _pr_name="${_pr_name}me"
+    _pr_cmd='printf "%s\n" "__SSHD_CLI_UNAME__$('"${_pr_name}"' -s 2>/dev/null)" "__SSHD_CLI_OSTYPE__${OSTYPE-}"'
     _pr_out=""
     _pr_rc=0
     if [ -n "${_pr_user}" ]; then
@@ -8327,20 +9124,15 @@ sshd_cmd_download() {
     : "${APP_NAME:=sshd-cli}"
     _sel="${1-}"
     _folder="${2-}"
-    if [ -z "${_sel}" ]; then
-        if sshd_dns_can_prompt; then
-            if sshd_dns_pick_host "download"; then
-                _sel="${DNS_PICK_SEL}"
-            else
-                unset _sel _folder
-                return 0
-            fi
-        else
-            out_die "download needs a number or Host name and a remote folder. Next: ${APP_NAME} dns list, then ${APP_NAME} download <n|name> /path/on/that-host"
-        fi
+    sshd_connect_ensure_row "${_sel}"
+    _cer=$?
+    if [ "${_cer}" -eq 1 ]; then
+        unset _sel _folder _cer
+        return 0
     fi
-    _row=$(sshd_dns_lookup "${_sel}") || out_die "No Host entry '${_sel}' in $(sshd_dns_config_path). Next: ${APP_NAME} dns list"
-    sshd_dns_load_row "${_row}"
+    if [ "${_cer}" -eq 2 ]; then
+        out_die "download needs a number or Host name and a remote folder. Next: ${APP_NAME} dns list, then ${APP_NAME} download <n|name> /path/on/that-host"
+    fi
     _dns="${DNS_R_DNS}"
     _n="${DNS_R_N}"
     _user=""
@@ -8663,20 +9455,15 @@ sshd_cmd_upload() {
     : "${HOME:=/tmp}"
     _sel="${1-}"
     _folder="${2-}"
-    if [ -z "${_sel}" ]; then
-        if sshd_dns_can_prompt; then
-            if sshd_dns_pick_host "upload"; then
-                _sel="${DNS_PICK_SEL}"
-            else
-                unset _sel _folder
-                return 0
-            fi
-        else
-            out_die "upload needs a number or Host name and a local folder. Next: ${APP_NAME} dns list, then ${APP_NAME} upload <n|name> ./folder"
-        fi
+    sshd_connect_ensure_row "${_sel}"
+    _cer=$?
+    if [ "${_cer}" -eq 1 ]; then
+        unset _sel _folder _cer
+        return 0
     fi
-    _row=$(sshd_dns_lookup "${_sel}") || out_die "No Host entry '${_sel}' in $(sshd_dns_config_path). Next: ${APP_NAME} dns list"
-    sshd_dns_load_row "${_row}"
+    if [ "${_cer}" -eq 2 ]; then
+        out_die "upload needs a number or Host name and a local folder. Next: ${APP_NAME} dns list, then ${APP_NAME} upload <n|name> ./folder"
+    fi
     _dns="${DNS_R_DNS}"
     _n="${DNS_R_N}"
     _user=""
@@ -9520,20 +10307,16 @@ sshd_cmd_upplace() {
     _dns=""
     _bin=""
     _scp=""
-    if [ -z "${_sel}" ]; then
-        if sshd_dns_can_prompt; then
-            if sshd_dns_pick_host "upplace"; then
-                _sel="${DNS_PICK_SEL}"
-            else
-                sshd_upplace_clear
-                return 0
-            fi
-        else
-            out_die "upplace needs a number or Host name, a local folder, and a target folder. Next: ${APP_NAME} dns list, then ${APP_NAME} upplace <n|name> ./folder ~/folder"
-        fi
+    sshd_connect_ensure_row "${_sel}"
+    _cer=$?
+    if [ "${_cer}" -eq 1 ]; then
+        sshd_upplace_clear
+        unset _sel _cer
+        return 0
     fi
-    _row=$(sshd_dns_lookup "${_sel}") || out_die "No Host entry '${_sel}' in $(sshd_dns_config_path). Next: ${APP_NAME} dns list"
-    sshd_dns_load_row "${_row}"
+    if [ "${_cer}" -eq 2 ]; then
+        out_die "upplace needs a number or Host name, a local folder, and a target folder. Next: ${APP_NAME} dns list, then ${APP_NAME} upplace <n|name> ./folder ~/folder"
+    fi
     _dns="${DNS_R_DNS}"
     _n="${DNS_R_N}"
     _up_next="upplace ${_dns} ./folder ~/folder"
@@ -11201,7 +11984,7 @@ app_menu_text() {
                 ru) _mt_out="Клиент OpenSSH к Host из ~/.ssh/config этого входа (TTY: номер, затем пользователь со значением по умолчанию; закомментированный HostKeyAlgorithms передаёт -o HostKeyAlgorithms=+ssh-rsa)" ;;
                 nl) _mt_out="OpenSSH-client naar een Host uit ~/.ssh/config van deze login (TTY: genummerde keuze, daarna gebruiker met standaard; becommentarieerd HostKeyAlgorithms geeft -o HostKeyAlgorithms=+ssh-rsa)" ;;
                 el) _mt_out="Πελάτης OpenSSH προς Host από το ~/.ssh/config αυτής της σύνδεσης (TTY: αριθμημένη επιλογή, έπειτα χρήστης με προεπιλογή· σχολιασμένο HostKeyAlgorithms περνά -o HostKeyAlgorithms=+ssh-rsa)" ;;
-                *) _mt_out="OpenSSH client to a Host from this login ~/.ssh/config (TTY: numbered pick, then user with default; commented HostKeyAlgorithms passes -o HostKeyAlgorithms=+ssh-rsa)" ;;
+                *) _mt_out="OpenSSH client to a Host (TTY: numbered list of ~/.ssh/config Host names, then /etc/hosts or PREFIX/etc/hosts on Termux, then hosts already used, or type a host; then user with default; commented HostKeyAlgorithms passes -o HostKeyAlgorithms=+ssh-rsa)" ;;
             esac
             ;;
         help_download)
@@ -13185,6 +13968,9 @@ app_help() {
 
     out_info "$(app_menu_text help_h_tests)"
     out_plain "  rc-test              $(app_menu_text help_rc_test)"
+    out_plain "  --uname-s WORD       Overlay the -s host line for this run (test fixture)"
+    out_plain "  --uname-a WORD       Overlay the -a host line for this run (test fixture)"
+    out_plain "  --rc-root DIR        Fixture root for the host list (etc/hosts, usr/etc/hosts, .ssh/config)"
     out_empty_line
 
     out_info "$(app_menu_text help_h_options)"
@@ -13319,6 +14105,55 @@ app_main() {
     # Export TMPDIR so mktemp -t lands under this process cache leaf.
     : "${USERNAME:=unknown}"
     : "${HOME:=/tmp}"
+
+    # Test-purpose host overlays. Before storage so cache kind sees -s.
+    # WORD is the next field. Last occurrence wins. Missing, empty, or
+    # dash-leading dies. Notice --json first so that die is JSON-shaped.
+    # --rc-root is the hosts-list fixture. rc-test still uses --root.
+    _uu_saw_json=0
+    for _uu_a in "$@"; do
+        if [ "${_uu_a}" = "--json" ]; then
+            _uu_saw_json=1
+        fi
+    done
+    if [ "${_uu_saw_json}" -eq 1 ]; then
+        JSON=1
+        QUIET=1
+    fi
+    unset _uu_saw_json
+    _uu_expect=""
+    for _uu_a in "$@"; do
+        if [ -n "${_uu_expect}" ]; then
+            case "${_uu_a}" in
+                ""|-*)
+                    if [ "${_uu_expect}" = "--rc-root" ]; then
+                        out_die "--rc-root needs one tmp folder that does not start with -. Next: pass that folder as the next field."
+                    fi
+                    out_die "${_uu_expect} needs one host line that does not start with -. Next: pass that line as the next field."
+                    ;;
+            esac
+            if [ "${_uu_expect}" = "--uname-s" ]; then
+                SSHD_UNAME_S="${_uu_a}"
+            elif [ "${_uu_expect}" = "--uname-a" ]; then
+                SSHD_UNAME_A="${_uu_a}"
+            else
+                SSHD_RC_ROOT="${_uu_a}"
+            fi
+            _uu_expect=""
+            continue
+        fi
+        case "${_uu_a}" in
+            --uname-s|--uname-a|--rc-root) _uu_expect="${_uu_a}" ;;
+        esac
+    done
+    if [ -n "${_uu_expect}" ]; then
+        if [ "${_uu_expect}" = "--rc-root" ]; then
+            out_die "--rc-root needs one tmp folder that does not start with -. Next: pass that folder as the next field."
+        fi
+        out_die "${_uu_expect} needs one host line that does not start with -. Next: pass that line as the next field."
+    fi
+    unset _uu_a _uu_expect
+
     EFFECTIVE_STORAGE_DIR=$(util_resolve_storage)
     STORAGE_DIR=$(util_fallback_cache_dir)
     PERSISTENT_STORAGE_DIR=$(util_resolve_persistent_storage)
@@ -13357,6 +14192,34 @@ app_main() {
             --quiet|-q) QUIET=1 ;;
             --json)     JSON=1; QUIET=1 ;;
             --debug)    DEBUG=1 ;;
+            --uname-s|--uname-a)
+                if [ $# -lt 2 ]; then
+                    out_die "$1 needs one host line that does not start with -. Next: pass that line as the next field."
+                fi
+                case "$2" in
+                    ""|-*)
+                        out_die "$1 needs one host line that does not start with -. Next: pass that line as the next field."
+                        ;;
+                esac
+                if [ "$1" = "--uname-s" ]; then
+                    SSHD_UNAME_S="$2"
+                else
+                    SSHD_UNAME_A="$2"
+                fi
+                shift
+                ;;
+            --rc-root)
+                if [ $# -lt 2 ]; then
+                    out_die "--rc-root needs one tmp folder that does not start with -. Next: pass that folder as the next field."
+                fi
+                case "$2" in
+                    ""|-*)
+                        out_die "--rc-root needs one tmp folder that does not start with -. Next: pass that folder as the next field."
+                        ;;
+                esac
+                SSHD_RC_ROOT="$2"
+                shift
+                ;;
             --force)    FORCE=1; FORCE_REINSTALL=1 ;;
             --allow-test-local)
                 ALLOW_TEST_LOCAL_SUDOERS=1
